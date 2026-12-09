@@ -54,6 +54,7 @@ async function play(run, viewport) {
 async function shareDinner(page, approach, objective = "integrity") {
   await action(page, "start").press("Enter");
   await action(page, "objective", objective).click();
+  assert.equal(await action(page, "objective", objective).getAttribute("aria-pressed"), "true");
   await action(page, "advance", "dinner").click();
   assert.equal(await action(page, "approach", approach).evaluate(el => el.getBoundingClientRect().top < innerHeight), true);
   await action(page, "approach", approach).click();
@@ -88,6 +89,8 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     await shareDinner(page, "friendly");
     await action(page, "collect", "E").click();
     await action(page, "optional", "toast").click();
+    assert.equal(await page.locator("#optional-result-toast").evaluate(el => el === document.activeElement), true);
+    assert.match(await page.locator("#announce").textContent(), /thanks you/);
     await action(page, "advance", "office").click();
     for (const id of ["A", "B", "C", "F"]) {
       await page.keyboard.press("Tab");
@@ -307,6 +310,8 @@ test("Optional agenda, keyboard hints, mobile accessibility settings and a defer
     await action(page, "phone").press("Enter");
     await action(page, "tab", "hints").press("Enter");
     await action(page, "hint").press("Enter");
+    assert.equal(await action(page, "hint").evaluate(el => el === document.activeElement), true);
+    await page.waitForFunction(() => document.querySelector("#hint-announcement").textContent.includes("Location:"));
     await action(page, "hint").press("Enter");
     await action(page, "hint").press("Enter");
     assert.equal(await page.locator("dialog li").count(), 3);
@@ -326,6 +331,7 @@ test("Optional agenda, keyboard hints, mobile accessibility settings and a defer
     assert.match(await page.locator(".rail-agenda").textContent(), /Unlimited/);
     assert.equal(await page.locator("html").evaluate(el => el.scrollWidth <= el.clientWidth), true);
     await action(page, "optional", "counsel").click();
+    assert.match(await page.locator(".optional").filter({ hasText: "Counsel advises" }).textContent(), /NO COST/);
     await toVerdict(page);
     await page.selectOption("#suspect", "isabella");
     await page.selectOption("#response", "public");

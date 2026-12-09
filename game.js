@@ -66,8 +66,11 @@
   }
   function optional(id) {
     const used = state.optionals.includes(id);
-    return `<div class="optional"><div>${label("OPTIONAL · 1 AGENDA SLOT")}<p>${used ? C.optional[id].text : C.optional[id].title}</p></div>${used ? '<span class="badge">COMPLETE</span>' :
-      choice("Use slot", "optional", id, "small", !settings.access && state.optionals.length >= 3)}</div>`;
+    const exhausted = !settings.access && state.optionals.length >= 3;
+    return `<div class="optional"><div>${label(settings.access ? "OPTIONAL · NO COST" : "OPTIONAL · 1 AGENDA SLOT")}
+      ${used ? `<p id="optional-result-${id}" tabindex="-1">${C.optional[id].text}</p>` : ""}
+      ${exhausted && !used ? '<p>No optional slots left. The essential investigation can continue.</p>' : ""}</div>
+      ${used ? '<span class="badge">COMPLETE</span>' : choice(C.optional[id].title, "optional", id, "small", exhausted)}</div>`;
   }
   function title() {
     return `<main id="main" class="title-shell"><div class="title-hero">
@@ -232,7 +235,9 @@
             const unavailable = state.outcome || (beat !== "board" && i > C.sequence.indexOf(state.unlocked));
             return `<button data-action="jump" data-value="${beat}" ${state.stage === beat ? 'aria-current="step"' : ""} ${unavailable && state.stage !== beat ? "disabled" : ""}><span>${String(i + 1).padStart(2, "0")}</span>${beats[beat][0]}</button>`;
           }).join("")}</nav>
-          <div class="rail-agenda">${label("OPTIONAL AGENDA")}<b>${remaining()}</b><small>${saveAvailable ? "Progress autosaves" : "Save unavailable in this browser"}</small></div>
+          <div class="rail-agenda">${label("OPTIONAL AGENDA")}<b>${settings.access ? "Unlimited optional slots" : `${remaining()} optional slots left`}</b>
+            <small>Bonus actions only · required clues are free</small>
+            <small>${saveAvailable ? "Progress autosaves" : "Save unavailable in this browser"}</small></div>
         </aside>
         <main id="main" class="case-main"><div class="case-banner">${label(beats[state.stage][1])}${label(`CASE 02 / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
           ${notice ? `<section class="notice" aria-label="Latest update"><button type="button" data-action="dismiss" aria-label="Dismiss update">×</button>${notice}</section>` : ""}
@@ -276,14 +281,14 @@
     const canVisit = !state.outcome && view?.run === state.runId && index >= 0 && (stage === "board" || index <= C.sequence.indexOf(state.unlocked));
     move(canVisit ? stage : state.stage, false, false);
   });
-  function updateNotice(markup, message) {
+  function updateNotice(markup, message, focus = "notice") {
     const trigger = document.activeElement;
     noticeTrigger = [trigger?.dataset.action, trigger?.dataset.value];
     notice = markup;
-    render("notice");
+    render(focus);
     announce.textContent = message;
   }
-  function openDialog(view) {
+  function openDialog(view, reveal = false) {
     const content = {
       settings: () => `<h2 id="utility-title">Settings</h2>
         ${select("scale", "Text size", scales, String(settings.scale), "")}
@@ -293,12 +298,12 @@
       phone: () => `<h2 id="utility-title">Executive phone</h2><div class="phone-tabs" aria-label="Phone sections">${Object.entries({ agenda: "Agenda", contacts: "Contacts", journal: "Journal", hints: "Hints" }).map(([id, name]) =>
         `<button class="button small ${tab === id ? "selected" : ""}" data-action="tab" data-value="${id}" aria-pressed="${tab === id}">${name}</button>`).join("")}</div>
         ${{
-          agenda: `<h3>${remaining()} optional slots remaining</h3><p>Essential clues and both verification routes are free.</p><ul>${Object.entries(C.optional).map(([id, o]) => `<li>${o.title} · ${state.optionals.includes(id) ? "Complete" : "Not used"}</li>`).join("")}</ul>`,
+          agenda: `<h3>${settings.access ? "Unlimited optional slots" : `${remaining()} optional slots left`}</h3><p>Essential clues and both verification routes are free.</p><ul>${Object.entries(C.optional).map(([id, o]) => `<li>${o.title} · ${state.optionals.includes(id) ? "Complete" : "Not used"}</li>`).join("")}</ul>`,
           contacts: '<h3>Secure contacts</h3><p><b>Anika Rao:</b> “Keep the provenance on everything. If you need outside verification, ask through counsel.”</p><p><b>Isabella Vale:</b> Advisory investor and dinner host.</p><p><b>Dr. Lena Park:</b> Independent research and asset assessment.</p>',
           journal: `<h3>Case 02 · ${beats[state.stage][0]}</h3><p>${state.evidence.includes("D") ?
             "The rival received NOV-A. Trace the copy and test what the evidence shows." :
             "Find out whether the unpublished valuation reached the rival bidding team and, if it did, how."}</p>${state.evidence.length ? `<div class="cards">${Object.keys(allEvidence()).map(card).join("")}</div>` : "<p>No sources collected yet.</p>"}`,
-          hints: `<h3>Investigator’s hints</h3>${state.hint ? `<ol>${C.hints.slice(0, state.hint).map(hint => `<li>${hint}</li>`).join("")}</ol>` : "<p>Reveal a hint when you’re stuck. Hints do not spend agenda slots.</p>"}${choice("Reveal next hint", "hint", "", "", state.hint >= C.hints.length)}`,
+          hints: `<h3>Investigator’s hints</h3>${state.hint ? `<ol>${C.hints.slice(0, state.hint).map((hint, index) => `<li ${index === state.hint - 1 ? 'id="latest-hint" tabindex="-1"' : ""}>${hint}</li>`).join("")}</ol>` : "<p>Reveal a hint when you’re stuck. Hints do not spend agenda slots.</p>"}${choice("Reveal next hint", "hint", "", "", state.hint >= C.hints.length)}<div role="status" class="sr-only" id="hint-announcement"></div>`,
         }[tab]}`,
       replay: () => '<h2 id="utility-title">Replay Case 02?</h2><p>A fresh run starts from the briefing. The current run is kept as a separate checkpoint, replacing any earlier checkpoint.</p>' + choice("Start new run", "start", "replay", "primary"),
       archive: () => '<h2 id="utility-title">Restore earlier run?</h2><p>Swap your current run with the earlier checkpoint.</p>' + choice("Restore checkpoint", "restore", "", "primary"),
@@ -308,7 +313,12 @@
     };
     modal.innerHTML = `<div class="dialog-body"><button class="close" data-action="close" aria-label="Close panel">×</button>${content[view]()}</div>`;
     if (!modal.open) modal.showModal();
-    modal.querySelector(".close").focus();
+    const focus = reveal ? modal.querySelector(state.hint < C.hints.length ? '[data-action="hint"]' : "#latest-hint") : modal.querySelector(".close");
+    focus.focus();
+    if (reveal) {
+      const live = modal.querySelector("#hint-announcement");
+      requestAnimationFrame(() => { live.textContent = C.hints[state.hint - 1]; });
+    }
   }
   modal.addEventListener("close", () => { confirmVerdict = false; });
 
@@ -329,7 +339,7 @@
       return move(state.stage, true, false);
     }
     if (!state || atTitle) return;
-    if (action === "hint") { state.hint = Math.min(state.hint + 1, C.hints.length); save(); return openDialog("phone"); }
+    if (action === "hint") { state.hint = Math.min(state.hint + 1, C.hints.length); save(); return openDialog("phone", true); }
     if (action === "dismiss") {
       notice = "";
       render("heading-still");
@@ -354,9 +364,13 @@
       save();
       return updateNotice(card(value), `Source collected: ${C.evidence[value].title}`);
     }
-    if (action === "optional" && C.optionalAction(state, value, settings.access) && value === "timeline") {
+    if (action === "optional" && C.optionalAction(state, value, settings.access)) {
       save();
-      return updateNotice(card("H"), "Source collected: bid revision memo");
+      const result = `optional-result-${value}`;
+      if (value === "timeline") return updateNotice(card("H"), "Source collected: bid revision memo", result);
+      render(result);
+      announce.textContent = C.optional[value].text;
+      return;
     }
     const hadVersionA = state.evidence.includes("A");
     if (action === "verify" && C.verify(state, value)) {
