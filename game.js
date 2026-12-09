@@ -40,8 +40,8 @@
     connections: ["Keep doors open", "Find room for cooperation after containment."],
   };
   const trustNames = ["Hostile", "Guarded", "Neutral", "Receptive", "Allied"];
-  const choice = (label, action, value = "", style = "", disabled = false) =>
-    `<button type="button" class="button ${style}" data-action="${action}" data-value="${value}" ${disabled ? "disabled" : ""}>${label}</button>`;
+  const choice = (label, action, value = "", style = "", disabled = false, pressed) =>
+    `<button type="button" class="button ${style}" data-action="${action}" data-value="${value}" ${disabled ? "disabled" : ""} ${pressed === undefined ? "" : `aria-pressed="${pressed}"`}>${label}</button>`;
   const next = (label, value, disabled = false) => choice(`${label} <span aria-hidden="true">→</span>`, "advance", value, "primary", disabled);
   const heading = (title, text) => `<h1 tabindex="-1">${title}</h1><p class="lede">${text}</p>`;
   const label = (text) => `<span class="kicker">${text}</span>`;
@@ -96,7 +96,7 @@
           <div><span class="portrait anika" aria-hidden="true">AR</span><div><b>Anika Rao</b><small>Novidia chief security officer</small></div></div>
         </div>
         ${locked ? `<h2>Personal objective</h2><p><b>${objectives[state.objective][0]}</b> · Locked when you left the briefing.</p>` :
-          `<h2>Choose a personal objective</h2><div class="choice-grid">${Object.entries(objectives).map(([id, [name, text]]) => choice(`<b>${name}</b><small>${text}</small>`, "objective", id, state.objective === id ? "selected" : "")).join("")}</div>`}
+          `<h2>Choose a personal objective</h2><div class="choice-grid">${Object.entries(objectives).map(([id, [name, text]]) => choice(`<b>${name}</b><small>${text}</small>`, "objective", id, state.objective === id ? "selected" : "", false, state.objective === id)).join("")}</div>`}
         <div class="actions">${next("Attend the dinner", "dinner", !state.objective)}</div>
       </section>`;
   }
@@ -107,18 +107,19 @@
         <div class="dialogue"><span class="portrait isabella" aria-hidden="true">IV</span><div>${label("ISABELLA VALE")}<blockquote>“Forty-seven billion seems a little ambitious, Henson.”</blockquote></div></div>
         ${branch ? `<div class="actions dinner-actions">${choice("Read the menu", "collect", "E", "small", state.evidence.includes("E"))}
             ${choice("Follow up with Isabella", "followup", "", "small", state.followup)}
-            ${choice("Ask Anika about distribution", "collect", "C", "small", state.evidence.includes("C"))}</div>
+            ${choice("Ask Anika about distribution", "ask-anika", "", "small", state.askedAnika)}</div>
           <div class="transcript"><p><b>Henson Juang</b> ${branch.line}</p><p><b>Isabella Vale</b> ${C.dinnerCover} ${branch.answer}</p>
           ${state.followup ? "<p><b>Henson Juang</b> “I won’t quote you. Who can confirm what happened?”</p><p><b>Isabella Vale</b> “Ask the panel organizer for the compliance contact. That keeps my name off the request.”</p>" : ""}</div>
+          ${state.askedAnika ? '<div class="callout"><b>Anika Rao</b><p>“I pulled the signed access record. NOV-A is the identifying stamp on the advisory copy. Isabella opened it, but opening a file isn’t sending it.”</p></div>' : ""}
           <div class="actions">${next("Search the hotel office", "office")}</div>
           ${optional("toast")}` :
           `<h2>How do you respond?</h2><div class="choice-grid">${Object.entries(C.approaches).map(([id, { label: name, line }]) => choice(`<b>${name}</b><small>${line}</small>`, "approach", id)).join("")}</div>`}
       </section>${scenery("dinner-scene", "02 / PRIVATE INVESTOR DINNER")}`;
   }
   function office() {
-    const spots = { A: "Deal folder A", B: "Research folder B", C: "Secure terminal", F: "Venue attendance log" };
+    const spots = { A: "Deal folder A", B: "Research folder B", C: "Secure terminal", F: "Venue calendar" };
     return `<section class="section">${label("21:10 SGT · SUITE 39")}
-      ${heading("Hotel office", "Inspect the folders, terminal and attendance log. Anika’s signed security review is ready at the terminal.")}</section>
+      ${heading("Hotel office", "Inspect the folders, terminal and venue calendar. Each term-sheet copy has its own watermark: an ID stamped on the document.")}</section>
       <div class="scene office-scene"><span class="scene-caption">03 / EXECUTIVE HOTEL OFFICE</span>
       <div class="hotspots">${Object.entries(spots).map(([id, name]) =>
         choice(`<span class="spot-code">${id}</span><span>${name}</span>${state.evidence.includes(id) ? '<span aria-label="collected">✓</span>' : ""}`, "collect", id, "hotspot")).join("")}</div>
@@ -127,18 +128,18 @@
       <div class="actions">${next("Verify the delivery", "verify")}</div></section>`;
   }
   function verification() {
-    const ready = state.evidence.includes("A") && state.evidence.includes("C");
+    const ready = state.evidence.includes("C");
     return `<section class="section">${label("21:25 SGT · SECURE LINE")}
       ${heading("Verify the delivery", "Knowing who opened a copy isn’t the same as proving it was sent. Ask the rival’s compliance office for an independent record.")}
       <div class="dialogue"><span class="portrait anika" aria-hidden="true">AR</span><div>${label("ANIKA RAO")}<blockquote>“Get me an authenticated delivery record. I won’t act on a wine list.”</blockquote></div></div>
       ${state.route ? `<div class="callout"><b>${state.route === "security" ? "Anika’s security review" : "Panel organizer interview"}</b>${state.route === "security" ?
         "<p>Anika requests the record through counsel. The rival’s compliance officer sends an authenticated copy directly to Novidia.</p>" :
-        "<p><b>Panel organizer:</b> “I can’t speak for their deal team. The compliance office will have the intake record.”</p><p><b>Compliance officer:</b> “I checked the signature against our intake log. I’m sending the record to your counsel; they can verify it independently.”</p>"}</div>` :
+        "<p><b>Panel organizer:</b> “I can’t speak for their deal team. The compliance office will have the intake record.”</p><p><b>Compliance officer:</b> “I checked the signature against our intake log. I’m sending the record to your counsel; they can verify it independently.”</p>"}<p>Novidia’s deal archive matches the receipt’s watermark to Version A.</p></div>` :
         `<div class="choice-grid two">
          ${choice("<b>Ask Anika</b><small>Send a formal request via Novidia counsel.</small>", "verify", "security", "", !ready)}
          ${choice("<b>Interview the panel organizer</b><small>Make contact via Isabella’s dinner lead.</small>", "verify", "interview", "", !ready || !state.followup)}
         </div>
-        ${!ready ? '<p class="note">For either route, find Version A and the signed portal receipt in the hotel office.</p>' : ""}
+        ${!ready ? '<p class="note">Both routes need the signed portal receipt. Ask Anika at dinner or check the hotel-office terminal.</p>' : ""}
         ${!state.followup ? '<p class="note">To open the interview route, follow up with Isabella at dinner.</p>' : ""}`}
       ${optional("checkin")}${optional("counsel")}
       <div class="actions">${next("Open the evidence board", "board")}</div></section>`;
@@ -330,6 +331,12 @@
     if (action === "objective" && state.unlocked === "briefing") state.objective = value;
     if (action === "approach") C.approach(state, value);
     if (action === "followup") state.followup = true;
+    if (action === "ask-anika") {
+      state.askedAnika = true;
+      C.collect(state, "C");
+      save();
+      return updateNotice(card("C"), "Anika shared the signed portal receipt.");
+    }
     if (action === "collect") {
       C.collect(state, value);
       save();
@@ -339,9 +346,10 @@
       save();
       return updateNotice(card("H"), "Source collected: bid revision memo");
     }
+    const hadVersionA = state.evidence.includes("A");
     if (action === "verify" && C.verify(state, value)) {
       save();
-      return updateNotice(card("D"), "Source collected: authenticated rival receipt");
+      return updateNotice(card("D") + (hadVersionA ? "" : card("A")), hadVersionA ? "Source collected: authenticated rival receipt" : "Sources collected: authenticated rival receipt and Version A");
     }
     if (action === "pair") {
       const result = C.pair(state, ...pairSelection);

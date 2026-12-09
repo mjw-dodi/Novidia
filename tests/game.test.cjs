@@ -273,10 +273,13 @@ test("Interview corroborates access and transfer; a finding without Version A is
     assert.doesNotMatch(await page.locator(".transcript").textContent(), /compliance contact/i);
     await action(page, "followup").click();
     assert.match(await page.locator(".transcript").textContent(), /compliance contact/i);
-    await inspect(page, ["A", "C"]);
+    await action(page, "ask-anika").click();
+    assert.match(await page.locator(".callout").textContent(), /Anika Rao.*identifying stamp/s);
+    await inspect(page, []);
     await action(page, "advance", "verify").click();
     await action(page, "verify", "interview").click();
     assert.match(await page.locator(".notice").textContent(), /Authenticated rival receipt/);
+    assert.match(await page.locator(".notice").textContent(), /Version A.*unique ID stamped on this copy/s);
     assert.match(await page.locator(".callout").textContent(), /Panel organizer:.*Compliance officer:.*intake log/s);
     await action(page, "advance", "board").click();
     await page.selectOption("#pair-first", "C");

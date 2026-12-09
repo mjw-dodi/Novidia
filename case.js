@@ -1,11 +1,11 @@
 const CaseFile = (() => {
   const evidence = {
-    A: { title: "Term sheet · Version A", kind: "Fact", time: "14:05", source: "Novidia deal archive", text: "$47 billion. Watermark NOV-A. Distribution manifest: Isabella Vale’s advisory portal." },
-    B: { title: "Term sheet · Version B", kind: "Fact", time: "14:07", source: "Novidia deal archive", text: "$45 billion. Watermark NOV-B. Sent to Dr. Lena Park for a separate research asset assessment." },
+    A: { title: "Term sheet · Version A", kind: "Fact", time: "14:05", source: "Novidia deal archive", text: "$47 billion. NOV-A is the watermark, a unique ID stamped on this copy. The distribution manifest assigns it to Isabella Vale’s advisory portal." },
+    B: { title: "Term sheet · Version B", kind: "Fact", time: "14:07", source: "Novidia deal archive", text: "$45 billion. NOV-B is the watermark, a different ID stamped on this copy. It was sent to Dr. Lena Park for a separate research asset assessment." },
     C: { title: "Signed portal receipt", kind: "Fact", time: "15:42", source: "Authorized security review", text: "An identity-verified session belonging to Isabella Vale opened NOV-A before the rival revised its bid. Authorized access is not itself a leak." },
     D: { title: "Authenticated rival receipt", kind: "Fact", time: "16:11", source: "Rival bidder’s compliance office", text: "A signed delivery record names Isabella Vale as sender, the rival’s deal desk as recipient, and NOV-A as the attachment. Compliance verified the signature against its independent intake record." },
     E: { title: "Dinner menu", kind: "Fact", time: "20:00", source: "Printed menu at the dinner", text: "Late-harvest dessert wine: S$47 per glass. The number appears on the menu but says nothing about who had a valuation." },
-    F: { title: "Authenticated meeting record", kind: "Fact", time: "16:11", source: "Signed venue attendance record", text: "The venue put Lena in a moderated Q&A at 16:11. It confirms her whereabouts at the rival bidder’s panel, not whom she shared information with." },
+    F: { title: "Authenticated calendar entry", kind: "Fact", time: "16:11", source: "Verified venue calendar and moderator’s check-in", text: "The moderator confirmed Lena was on stage for a Q&A at the panel venue at 16:11, away from the hotel. Her location alone cannot rule out remote contact." },
     G: { title: "Isabella’s account", kind: "Claim", time: "20:05", source: "Dinner conversation · Isabella Vale", text: "Isabella says the number was a guess based on the dessert wine. She does not explain why she singled out the board’s unpublished figure." },
     H: { title: "Bid revision memo", kind: "Fact", time: "16:26", source: "Novidia counsel’s bid timeline", text: "The rival revised its offer at 16:26. The memo does not say by how much, in which direction, or why." },
   };
@@ -100,10 +100,11 @@ const CaseFile = (() => {
   optional.counsel = { title: "Arrange a private counsel consult", text: "Counsel advises restricting access first and preserving evidence independently. Anika appreciates that you asked before going on record." };
 
   function verify(state, route) {
-    if (state.route || !state.evidence.includes("A") || !state.evidence.includes("C")) return false;
+    if (state.route || !state.evidence.includes("C")) return false;
     if (route === "interview" && !state.followup) return false;
     if (route !== "security" && route !== "interview") return false;
     state.route = route;
+    collect(state, "A");
     collect(state, "D");
     return true;
   }
