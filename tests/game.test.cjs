@@ -206,7 +206,10 @@ test("Optional agenda, keyboard hints, mobile accessibility settings and a defer
     assert.equal(await page.locator("html").evaluate(el => el.scrollWidth <= el.clientWidth), true);
     await action(page, "optional", "counsel").click();
     await toVerdict(page);
+    await page.selectOption("#suspect", "isabella");
+    await page.selectOption("#response", "public");
     await finish(page, { suspect: "defer" });
     assert.equal(await page.locator("h1").textContent(), "Verdict deferred");
+    assert.match(await page.locator(".recap").textContent(), /Keep it discreet · Met/);
   }, { width: 390, height: 844 });
 });

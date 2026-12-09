@@ -114,12 +114,16 @@ const CaseFile = (() => {
         new Set(verdict.proof).size === verdict.proof.length && verdict.proof.length >= 2 && verdict.proof.length <= 3)));
   }
 
+  function finalResponse(verdict) {
+    return verdict.suspect === "defer" ? "contain" : verdict.response;
+  }
+
   function resolve(state) {
     const verdict = state.verdict;
     if (state.outcome || !canRenderVerdict(verdict) ||
       (verdict.suspect !== "defer" && verdict.proof.some(id => id === "E" || !state.evidence.includes(id)))) return false;
     const { suspect, proof } = verdict;
-    const response = suspect === "defer" ? "contain" : verdict.response;
+    const response = finalResponse(verdict);
     const complete = ["A", "C", "D"].every(id => proof.includes(id));
     const outcome = suspect === "defer" ? "deferred" : suspect !== "isabella" ? "incorrect" : !complete ? "unproven" : "confirmed";
     const campaign = state.campaign;
@@ -148,15 +152,16 @@ const CaseFile = (() => {
   };
 
   function consequence(state) {
+    const response = finalResponse(state.verdict);
     if (state.outcome !== "confirmed") {
-      return state.verdict.suspect !== "defer" && state.verdict.response === "public"
+      return response === "public"
         ? "You went on the record before the evidence was ready. The board issues a correction and investors demand answers."
         : state.outcome === "deferred" ? "Anika keeps the file open, but the opportunity for a supervised agreement has passed."
           : "Anika handles containment behind closed doors and keeps a record of the missing proof.";
     }
-    return aftermath[state.verdict.response] + " The signature on the file ends in one word: ORCHID.";
+    return aftermath[response] + " The signature on the file ends in one word: ORCHID.";
   }
 
   return { evidence, connections, approaches, suspects, methods, motives, responses, optional, outcomes, hints, sequence,
-    fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, resolve, consequence };
+    fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, resolve, consequence };
 })();

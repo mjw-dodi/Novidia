@@ -169,8 +169,9 @@
     const result = C.outcomes[state.outcome];
     const { security, reputation, trust, orchid } = state.campaign;
     const progress = (value, initial) => `${value}<small> / 100 · ${value - initial >= 0 ? "+" : "−"}${Math.abs(value - initial)}</small>`;
-    const fulfilled = state.objective === "discretion" ? state.verdict.response !== "public" :
-      state.objective === "integrity" ? state.outcome === "confirmed" : state.outcome === "confirmed" && state.verdict.response === "cooperate";
+    const response = C.finalResponse(state.verdict);
+    const fulfilled = state.objective === "discretion" ? response !== "public" :
+      state.objective === "integrity" ? state.outcome === "confirmed" : state.outcome === "confirmed" && response === "cooperate";
     return `${scenery("dispatch", "07 / CONFIDENTIAL FIELD REPORT")}<section class="section">
       ${label(result.tag)}${heading(result.title, result.text)}<p>${C.consequence(state)}</p>
       <div class="metrics"><div>${label("IP SECURITY")}<b>${progress(security, 70)}</b></div>
@@ -184,7 +185,7 @@
         <dt>Verification</dt><dd>${{ security: "Anika / counsel", interview: "Panel organizer interview" }[state.route] || "Skipped"}</dd>
         <dt>Conclusion</dt><dd>${C.suspects[state.verdict.suspect]}</dd>
         ${state.verdict.suspect === "defer" ? "" : `<dt>Method / motive</dt><dd>${C.methods[state.verdict.method]} / ${C.motives[state.verdict.motive]}</dd>
-          <dt>Response</dt><dd>${C.responses[state.verdict.response].label}</dd><dt>Cited proof</dt><dd>${state.verdict.proof.join(" + ")}</dd>`}
+          <dt>Response</dt><dd>${C.responses[response].label}</dd><dt>Cited proof</dt><dd>${state.verdict.proof.join(" + ")}</dd>`}
         <dt>Collected sources</dt><dd>${Object.values(allEvidence()).join("; ")}</dd>
       </dl><div class="teaser">${label("TRANSMISSION INTERRUPTED")}<h2>Cases 1, 3–6 coming soon</h2><p>The dinner is over. The season isn’t.</p></div>
       <div class="actions">${choice("Return to title", "title")}${choice("Replay case →", "replay", "", "primary")}</div></section>`;
