@@ -192,6 +192,19 @@ test("Correct citations cannot confirm a disclosure with an incompatible method 
   }
 });
 
+test("A substantiated public finding explains how counsel authenticates the ORCHID link", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, ["A", "C"]);
+    await action(page, "advance", "verify").click();
+    await action(page, "verify", "security").click();
+    await toVerdict(page);
+    await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], response: "public" });
+    assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    assert.match(await page.locator("#main").textContent(), /Counsel independently recovers and authenticates the handler correspondence.*ORCHID/s);
+  });
+});
+
 test("A public accusation of Lena continues the story with security, reputation and trust costs", async () => {
   await play(async page => {
     await shareDinner(page, "skeptical");

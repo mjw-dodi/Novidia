@@ -167,7 +167,7 @@ const CaseFile = (() => {
     refer: "Counsel takes custody of the records, cuts off access and verifies the handler correspondence. The board backs the referral.",
     cooperate: "With access revoked, Isabella agrees to a monitored debrief and gives counsel the handler correspondence. She won’t promise friendship.",
     contain: "Anika freezes the advisory account. Counsel independently obtains and verifies the handler correspondence.",
-    public: "You go on the record. The facts hold, but Isabella walks out and Anika warns that the spectacle has put future sources on notice.",
+    public: "You go on the record. Isabella walks out, and Anika warns that the spectacle has put future sources on notice. Counsel independently recovers and authenticates the handler correspondence from the retained advisory-portal records.",
   };
 
   function consequence(state) {
