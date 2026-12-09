@@ -165,6 +165,9 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
     await page.selectOption("#pair-second", "D");
     await action(page, "pair").click();
     assert.match(await page.locator(".links").textContent(), /the rival received the exact deal-room copy/);
+    await page.selectOption("#pair-first", "B");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".notice").textContent(), /Lena’s research draft was NOV-B, but the rival’s receipt names NOV-A/);
     await page.selectOption("#pair-first", "D");
     await page.selectOption("#pair-second", "H");
     await action(page, "pair").click();

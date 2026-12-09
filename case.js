@@ -13,6 +13,7 @@ const CaseFile = (() => {
   const connections = {
     AC: "Access established: Isabella’s verified session opened the copy with the unpublished $47B valuation.",
     AD: "Copy traced: the rival received the exact deal-room copy assigned to Isabella’s advisory portal.",
+    BD: "Copy mismatch: Lena’s research draft was NOV-B, but the rival’s receipt names NOV-A. Her draft does not explain this delivery.",
     CD: "Access and action: separate records identify Isabella opening and sending NOV-A. Neither record identifies what valuation NOV-A contained.",
     BF: "Competing theory weakened: Lena had the $45B research draft and was in a moderated Q&A at 16:11. Neither record ties her to the $47B valuation.",
     EG: "Account tested: the menu makes 47 a plausible guess, but doesn’t establish how Isabella knew the $47B valuation.",
