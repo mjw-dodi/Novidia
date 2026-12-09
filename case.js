@@ -35,6 +35,12 @@ const CaseFile = (() => {
     contain: { label: "Contain and protect", detail: "Restrict access without naming anyone publicly." },
     public: { label: "Accuse publicly", detail: "Name your suspect on the record. An unsupported accusation can damage Novidia’s reputation." },
   };
+  const allowedResponses = {
+    isabella: Object.keys(responses),
+    lena: ["refer", "contain", "public"],
+    coincidence: ["refer", "contain"],
+    defer: [],
+  };
 
   const optional = {
     toast: { title: "Stay for a quiet toast", text: "Isabella admits she’s tired of translating what founders want into what markets will let them have. She thanks you for keeping the conversation off the record." },
@@ -110,7 +116,7 @@ const CaseFile = (() => {
 
   function canRenderVerdict(verdict) {
     return Boolean(suspects[verdict.suspect] && (verdict.suspect === "defer" ||
-      (methods[verdict.method] && motives[verdict.motive] && responses[verdict.response] &&
+      (methods[verdict.method] && motives[verdict.motive] && allowedResponses[verdict.suspect].includes(verdict.response) &&
         new Set(verdict.proof).size === verdict.proof.length && verdict.proof.length >= 2 && verdict.proof.length <= 3)));
   }
 
@@ -173,6 +179,6 @@ const CaseFile = (() => {
     return aftermath[response] + " The signature on the file ends in one word: ORCHID.";
   }
 
-  return { evidence, connections, approaches, suspects, methods, motives, responses, optional, outcomes, hints, sequence,
+  return { evidence, connections, approaches, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
     fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, missingDisclosureLinks, resolve, consequence };
 })();

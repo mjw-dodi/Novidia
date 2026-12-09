@@ -151,6 +151,7 @@
     const v = state.verdict;
     const deferring = v.suspect === "defer";
     const access = Object.fromEntries(Object.entries(allEvidence()).filter(([id]) => id !== "E"));
+    const responses = C.allowedResponses[v.suspect] || [];
     return `<section class="section">${label("DECISION / EXECUTIVE SIGN-OFF")}
       ${heading("Make your finding", "Choose your conclusion, describe your theory and cite its sources. The decision is final for this run.")}
       ${select("suspect", "Conclusion", C.suspects, v.suspect)}
@@ -160,8 +161,8 @@
           <p class="note">For a disclosure finding, cite the records that establish the confidential contents, access and delivery. The menu can explain the dinner remark, not whether a file was sent.</p>
           <div class="choice-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")).join("")}</div>
         </fieldset>
-        ${select("response", "Response", Object.fromEntries(Object.entries(C.responses).map(([id, r]) => [id, r.label])), v.response)}
-        ${v.response ? `<div class="callout"><b>Proposed action</b><p>${C.responses[v.response].detail}</p></div>` : ""}`}
+        ${select("response", "Response", Object.fromEntries(responses.map(id => [id, C.responses[id].label])), v.response)}
+        ${responses.includes(v.response) ? `<div class="callout"><b>Proposed action</b><p>${C.responses[v.response].detail}</p></div>` : ""}`}
       ${deferring ? '<div class="callout"><b>Proposed action</b><p>Restrict deal-room access while Anika keeps the file open. No finding will be issued.</p></div>' : ""}
       <div class="actions">${choice("Review decision →", "review", "", "primary", !C.canRenderVerdict({ ...v, proof: v.proof.filter(Boolean) }))}</div></section>`;
   }
@@ -317,7 +318,10 @@
       return;
     } else if (state && !state.outcome && ["suspect", "method", "motive", "response", "proof-0", "proof-1", "proof-2"].includes(id)) {
       if (id.startsWith("proof-")) state.verdict.proof[Number(id.at(-1))] = value;
-      else state.verdict[id] = value;
+      else {
+        state.verdict[id] = value;
+        if (id === "suspect" && !C.allowedResponses[value]?.includes(state.verdict.response)) state.verdict.response = "";
+      }
       save();
       return render(id);
     } else return;

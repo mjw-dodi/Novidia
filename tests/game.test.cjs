@@ -181,6 +181,29 @@ test("A public accusation of Lena continues the story with security, reputation 
   });
 });
 
+test("Responses fit the selected conclusion and switching clears an incompatible draft response", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, []);
+    await action(page, "advance", "verify").click();
+    await toVerdict(page);
+    await page.selectOption("#suspect", "isabella");
+    await page.selectOption("#response", "cooperate");
+    await page.selectOption("#suspect", "lena");
+    assert.deepEqual(await page.locator("#response option").evaluateAll(options => options.map(option => option.value)), ["", "refer", "contain", "public"]);
+    await page.selectOption("#response", "public");
+    await page.selectOption("#suspect", "coincidence");
+    assert.deepEqual(await page.locator("#response option").evaluateAll(options => options.map(option => option.value)), ["", "refer", "contain"]);
+    assert.equal(await page.inputValue("#response"), "");
+    await page.selectOption("#suspect", "isabella");
+    await page.selectOption("#response", "public");
+    await page.selectOption("#suspect", "defer");
+    assert.equal(await page.locator("#response").count(), 0);
+    await page.selectOption("#suspect", "isabella");
+    assert.equal(await page.inputValue("#response"), "");
+  });
+});
+
 test("Interview corroborates access and transfer; a finding without Version A is still unproven", async () => {
   await play(async page => {
     await shareDinner(page, "direct");
