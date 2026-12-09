@@ -1,0 +1,10 @@
+{
+  "name": "henson-juang-spy",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/game.test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}

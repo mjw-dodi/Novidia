@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15191b">
+  <meta name="description" content="A corporate-noir detective game. Investigate The Billion-Dollar Dinner as Novidia CEO Henson Juang.">
+  <title>Henson Juang — The Spy Who GPU’d Me</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2316191b'/%3E%3Cpath d='M8 24V8h3l10 11V8h3v16h-3L11 13v11z' fill='%23edbe79'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="case.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to game</a>
+  <header class="masthead">
+    <button class="brand" data-action="title" aria-label="Novidia case files home"><span class="brand-icon" aria-hidden="true">N</span><span>NOVIDIA<small>EXECUTIVE INTELLIGENCE</small></span></button>
+    <div class="utilities">
+      <button data-action="phone">Executive phone</button>
+      <button data-action="settings">Settings</button>
+    </div>
+  </header>
+  <div id="app"></div>
+  <div id="announce" class="sr-only" role="status"></div>
+  <dialog id="utility" aria-labelledby="utility-title"></dialog>
+  <footer class="footer"><span>NOVIDIA · INTERNAL CASE FILE</span><span>ORIGINAL FICTIONAL SATIRE</span></footer>
+  <noscript>This game needs JavaScript to play.</noscript>
+</body>
+</html>

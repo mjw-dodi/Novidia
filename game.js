@@ -1,0 +1,326 @@
+(() => {
+  const C = CaseFile;
+  const saveKey = "novidia-case-02-v1";
+  const defaults = { scale: 100, access: false, contrast: false };
+  function load() {
+    try { return JSON.parse(localStorage.getItem(saveKey)) || {}; } catch { return {}; }
+  }
+  const saved = load();
+  let state = saved.state?.version === 1 ? saved.state : null;
+  let archive = saved.archive?.version === 1 ? saved.archive : null;
+  let settings = { ...defaults, ...saved.settings };
+  let atTitle = true;
+  let notice = "";
+  let pairSelection = ["", ""];
+  let confirmVerdict = false;
+  let tab = "agenda";
+  let saveAvailable = true;
+  const app = document.querySelector("#app");
+  const modal = document.querySelector("#utility");
+  const announce = document.querySelector("#announce");
+
+  const beats = {
+    briefing: ["Briefing", "Executive dispatch"],
+    dinner: ["The dinner", "Marina Bay · Private salon"],
+    office: ["Hotel office", "Marina Bay · Suite 39"],
+    verify: ["Verification", "Secure line · Singapore"],
+    board: ["Evidence board", "Investigation desk"],
+    verdict: ["Verdict", "Executive decision"],
+    epilogue: ["Epilogue", "The morning after"],
+  };
+  const objectives = {
+    discretion: ["Keep it discreet", "Protect confidences while finding the source."],
+    integrity: ["Earn the board’s trust", "Build a record that can stand on its own."],
+    connections: ["Keep doors open", "Find room for cooperation after containment."],
+  };
+  const trustNames = ["Hostile", "Guarded", "Neutral", "Receptive", "Allied"];
+  const choice = (label, action, value = "", style = "", disabled = false) =>
+    `<button type="button" class="button ${style}" data-action="${action}" data-value="${value}" ${disabled ? "disabled" : ""}>${label}</button>`;
+  const next = (label, value, disabled = false) => choice(`${label} <span aria-hidden="true">→</span>`, "advance", value, "primary", disabled);
+  const heading = (title, text) => `<h1 tabindex="-1">${title}</h1><p class="lede">${text}</p>`;
+  const label = (text) => `<span class="kicker">${text}</span>`;
+  const select = (id, caption, options, value) => `<label class="field">${caption}<select id="${id}"><option value="">Select…</option>${Object.entries(options).map(([key, text]) => `<option value="${key}" ${value === key ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
+  const card = (key) => {
+    const e = C.evidence[key];
+    return `<article class="evidence-card">${label(`${key} / ${e.kind} / ${e.time}`)}<h3>${e.title}</h3><p>${e.text}</p><small>Source: ${e.source}</small></article>`;
+  };
+
+  function save() {
+    try {
+      localStorage.setItem(saveKey, JSON.stringify({ state, archive, settings }));
+      saveAvailable = true;
+    } catch { saveAvailable = false; }
+  }
+  function applySettings() {
+    document.documentElement.style.fontSize = `${settings.scale}%`;
+    document.documentElement.classList.toggle("contrast", settings.contrast);
+  }
+  function remaining() {
+    return settings.access ? "Unlimited" : `${Math.max(0, 3 - state.optionals.length)} of 3`;
+  }
+  function optional(id) {
+    const used = state.optionals.includes(id);
+    return `<div class="optional"><div>${label("OPTIONAL · 1 AGENDA SLOT")}<p>${used ? C.optional[id].text : C.optional[id].title}</p></div>${used ? '<span class="badge">COMPLETE</span>' :
+      choice("Use slot", "optional", id, "small", !settings.access && state.optionals.length >= 3)}</div>`;
+  }
+  function title() {
+    return `<main id="main" class="title-shell"><div class="title-hero">
+      <div class="title-content">${label("NOVIdIA CASE FILES".toUpperCase() + " / SEASON 01")}
+        <h1 tabindex="-1">Henson<br>Juang<span>.</span></h1>
+        <p class="subtitle">The Spy Who GPU’d Me</p>
+        <p class="title-copy">Everyone wants a piece of his chips.<br>Some want more than that.</p>
+        <div class="actions">${state ? choice(state.outcome ? "View case summary →" : "Continue investigation →", "resume", "", "primary") : choice("Open case file →", "start", "", "primary")}
+        ${state ? choice("Replay case", "replay") : ""}</div>
+        ${state ? `<p class="saved-title">${state.evidence.length} sources collected · Last stop: ${beats[state.stage][0]} ${archive ? '· <button class="text-button" data-action="archive">Restore earlier run</button>' : ""}</p>` : ""}
+      </div>
+      <div class="title-stamp"><b>02</b><span>PLAYABLE CASE<br>THE BILLION-DOLLAR DINNER</span></div>
+    </div><div class="title-strip">${label("SINGAPORE / 20:00 SGT")}<span>An unpublished valuation. A very public dinner.</span><span class="build-mark">INVESTIGATION SIMULATION / 01</span></div></main>`;
+  }
+  function scenery(type, caption) {
+    return `<div class="scene ${type}"><span class="scene-caption">${caption}</span></div>`;
+  }
+  function briefing() {
+    return `${scenery("dispatch", "01 / NOVIdIA EXECUTIVE DISPATCH".toUpperCase())}
+      <section class="section">${label("CASE 02 · INCIDENT REPORT")}
+        ${heading("The Billion-Dollar Dinner", "Novidia’s unpublished acquisition valuation may have reached a rival bidder. Find out whether anyone disclosed it, how they did it, and what you can prove.")}
+        <div class="roster">
+          <div><span class="portrait isabella" aria-hidden="true">IV</span><div><b>Isabella Vale</b><small>Investor · Advisory portal access</small></div></div>
+          <div><span class="portrait lena" aria-hidden="true">LP</span><div><b>Dr. Lena Park</b><small>Researcher · Separate asset review</small></div></div>
+          <div><span class="portrait anika" aria-hidden="true">AR</span><div><b>Anika Rao</b><small>Novidia chief security officer</small></div></div>
+        </div>
+        <h2>Choose a personal objective</h2>
+        <div class="choice-grid">${Object.entries(objectives).map(([id, [name, text]]) => choice(`<b>${name}</b><small>${text}</small>`, "objective", id, state.objective === id ? "selected" : "")).join("")}</div>
+        <div class="actions">${next("Attend the dinner", "dinner", !state.objective)}</div>
+      </section>`;
+  }
+  function dinner() {
+    const branch = C.approaches[state.approach];
+    return `${scenery("dinner-scene", "02 / PRIVATE INVESTOR DINNER")}
+      <section class="section">${label("20:00 SGT · MARINA BAY")}
+        ${heading("The dinner", "The board hasn’t seen the new valuation. Isabella leans across the table before your first course arrives.")}
+        <div class="dialogue"><span class="portrait isabella" aria-hidden="true">IV</span><div>${label("ISABELLA VALE")}<blockquote>“Forty-seven billion seems a little ambitious, Henson.”</blockquote></div></div>
+        ${branch ? `<div class="transcript"><p><b>Henson Juang</b> ${branch.line}</p><p><b>Isabella Vale</b> ${branch.answer}</p>
+          ${state.followup ? "<p><b>Isabella Vale</b> “Ask the panel organizer for the compliance contact. You’ll need something more specific than my word.”</p>" : ""}</div>
+          <div class="actions">${choice("Read the menu", "collect", "E", "small", state.evidence.includes("E"))}
+            ${choice("Follow up with Isabella", "followup", "", "small", state.followup)}
+            ${choice("Ask Anika about distribution", "collect", "C", "small", state.evidence.includes("C"))}</div>
+          ${optional("toast")}
+          <div class="actions">${next("Search the hotel office", "office")}</div>` :
+          `<h2>How do you respond?</h2><div class="choice-grid">${Object.entries(C.approaches).map(([id, { label: name, line }]) => choice(`<b>${name}</b><small>${line}</small>`, "approach", id)).join("")}</div>`}
+      </section>`;
+  }
+  function office() {
+    const spots = { A: "Deal folder A", B: "Research folder B", C: "Secure terminal", F: "Venue attendance log" };
+    return `<div class="scene office-scene"><span class="scene-caption">03 / EXECUTIVE HOTEL OFFICE</span>
+      <div class="hotspots">${Object.entries(spots).map(([id, name]) =>
+        choice(`<span class="spot-code">${id}</span><span>${name}</span>${state.evidence.includes(id) ? '<span aria-label="collected">✓</span>' : ""}`, "collect", id, "hotspot")).join("")}</div>
+      </div><section class="section">${label("21:10 SGT · SUITE 39")}
+      ${heading("Hotel office", "Inspect the folders, terminal and attendance log. Anika’s signed security review is ready at the terminal.")}
+      ${optional("timeline")}
+      <div class="actions">${next("Verify the delivery", "verify")}</div></section>`;
+  }
+  function verification() {
+    const ready = state.evidence.includes("A") && state.evidence.includes("C");
+    return `<section class="section">${label("21:25 SGT · SECURE LINE")}
+      ${heading("Verify the delivery", "Knowing who opened a copy isn’t the same as proving who sent it. Both routes ask a compliant, independent source to authenticate the transfer.")}
+      <div class="dialogue"><span class="portrait anika" aria-hidden="true">AR</span><div>${label("ANIKA RAO")}<blockquote>“Get me an authenticated delivery record. I won’t act on a wine list.”</blockquote></div></div>
+      ${state.route ? `<div class="callout"><b>${state.route === "security" ? "Anika’s security review" : "Panel organizer interview"}</b><p>${state.route === "security" ?
+        "Anika requests the record through counsel. The rival’s compliance officer sends an authenticated copy directly to Novidia." :
+        "The organizer puts you in touch with the compliance officer, who sends the same independently authenticated record."}</p></div>` :
+        `<div class="choice-grid two">
+         ${choice("<b>Ask Anika</b><small>Send a formal request via Novidia counsel.</small>", "verify", "security", "", !ready)}
+         ${choice("<b>Interview the panel organizer</b><small>Make contact via Isabella’s dinner lead.</small>", "verify", "interview", "", !ready || !state.followup)}
+        </div>
+        ${!ready ? '<p class="note">For either route, find Version A and the signed portal receipt in the hotel office.</p>' : ""}
+        ${!state.followup ? '<p class="note">To open the interview route, follow up with Isabella at dinner.</p>' : ""}`}
+      ${optional("checkin")}${optional("counsel")}
+      <div class="actions">${next("Open the evidence board", "board")}</div></section>`;
+  }
+  const allEvidence = () => Object.fromEntries([...state.evidence].sort().map(id => [id, `${id} · ${C.evidence[id].title}`]));
+  function board() {
+    return `<section class="section">${label("ANALYSIS / SOURCES & TIMELINE")}${heading("Evidence board", "Pair independent sources to test a claim. A connection is an inference, not a verdict.")}
+      <div class="pairing"><h2>Corroborate a claim</h2><div class="choice-grid two">
+      ${select("pair-first", "First source", allEvidence(), pairSelection[0])}
+      ${select("pair-second", "Second source", allEvidence(), pairSelection[1])}</div>
+      <div class="actions">${choice("Compare sources", "pair", "", "primary")}</div></div>
+      ${state.links.length ? `<h2>Linked claims</h2><ul class="links">${state.links.map(key => `<li>${label(`${key.split("").join(" + ")} / INFERENCE`)}<p>${C.connections[key]}</p></li>`).join("")}</ul>` : ""}
+      <h2>Case timeline <span class="count">${state.evidence.length}</span></h2><div class="cards">${[...state.evidence].sort((a, b) => C.evidence[a].time.localeCompare(C.evidence[b].time)).map(card).join("")}</div>
+      <div class="actions">${next("Prepare your verdict", "verdict")}</div></section>`;
+  }
+  function verdict() {
+    const v = state.verdict;
+    const deferring = v.suspect === "defer";
+    const access = Object.fromEntries(Object.entries(allEvidence()).filter(([id]) => id !== "E"));
+    return `<section class="section">${label("DECISION / EXECUTIVE SIGN-OFF")}
+      ${heading("Make your finding", "Choose your conclusion, describe your theory and cite its sources. The decision is final for this run.")}
+      ${select("suspect", "Conclusion", C.suspects, v.suspect)}
+      ${!v.suspect || deferring ? "" : `
+        <div class="choice-grid two">${select("method", "Proposed method", C.methods, v.method)}${select("motive", "Proposed motive", C.motives, v.motive)}</div>
+        <fieldset><legend>Proof slots · Attach 2–3 different sources</legend>
+          <p class="note">The dinner menu is not admissible as proof of disclosure.</p>
+          <div class="choice-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")).join("")}</div>
+        </fieldset>
+        ${select("response", "Response", Object.fromEntries(Object.entries(C.responses).map(([id, r]) => [id, r.label])), v.response)}
+        ${v.response ? `<div class="callout"><b>Proposed action</b><p>${C.responses[v.response].detail}</p></div>` : ""}`}
+      ${deferring ? '<div class="callout"><b>Proposed action</b><p>Restrict deal-room access while Anika keeps the file open. No finding will be issued.</p></div>' : ""}
+      <div class="actions">${choice("Review decision →", "review", "", "primary", !C.canRenderVerdict({ ...v, proof: v.proof.filter(Boolean) }))}</div></section>`;
+  }
+  function epilogue() {
+    const result = C.outcomes[state.outcome];
+    const { security, reputation, trust, orchid } = state.campaign;
+    const progress = (value, initial) => `${value}<small> / 100 · ${value - initial >= 0 ? "+" : "−"}${Math.abs(value - initial)}</small>`;
+    const fulfilled = state.objective === "discretion" ? state.verdict.response !== "public" :
+      state.objective === "integrity" ? state.outcome === "confirmed" : state.outcome === "confirmed" && state.verdict.response === "cooperate";
+    return `${scenery("dispatch", "07 / CONFIDENTIAL FIELD REPORT")}<section class="section">
+      ${label(result.tag)}${heading(result.title, result.text)}<p>${C.consequence(state)}</p>
+      <div class="metrics"><div>${label("IP SECURITY")}<b>${progress(security, 70)}</b></div>
+        <div>${label("REPUTATION")}<b>${progress(reputation, 60)}</b></div>
+        <div>${label("ORCHID LINKS")}<b>${orchid.length}<small> / 4 authenticated</small></b></div></div>
+      ${orchid.length ? `<p class="note">${orchid[0]}</p>` : ""}
+      <h2>Trust updates</h2><div class="trust">${["Isabella", "Anika", "Lena"].map(name => `<span><b>${name}</b> ${trustNames[trust[name] + 2]} (${trust[name] > 0 ? "+" : ""}${trust[name]})</span>`).join("")}</div>
+      <h2>Case recap</h2><dl class="recap">
+        <dt>Objective</dt><dd>${objectives[state.objective][0]} · ${fulfilled ? "Met" : "Not met"}</dd>
+        <dt>Dinner approach</dt><dd>${C.approaches[state.approach].label}</dd>
+        <dt>Verification</dt><dd>${{ security: "Anika / counsel", interview: "Panel organizer interview" }[state.route] || "Skipped"}</dd>
+        <dt>Conclusion</dt><dd>${C.suspects[state.verdict.suspect]}</dd>
+        ${state.verdict.suspect === "defer" ? "" : `<dt>Method / motive</dt><dd>${C.methods[state.verdict.method]} / ${C.motives[state.verdict.motive]}</dd>
+          <dt>Response</dt><dd>${C.responses[state.verdict.response].label}</dd><dt>Cited proof</dt><dd>${state.verdict.proof.join(" + ")}</dd>`}
+        <dt>Collected sources</dt><dd>${Object.values(allEvidence()).join("; ")}</dd>
+      </dl><div class="teaser">${label("TRANSMISSION INTERRUPTED")}<h2>Cases 1, 3–6 coming soon</h2><p>The dinner is over. The season isn’t.</p></div>
+      <div class="actions">${choice("Return to title", "title")}${choice("Replay case →", "replay", "", "primary")}</div></section>`;
+  }
+
+  const renderBeat = { briefing, dinner, office, verify: verification, board, verdict, epilogue };
+  function render(focus = "") {
+    const active = document.activeElement;
+    const identity = active?.dataset?.action ? [active.dataset.action, active.dataset.value] : null;
+    document.querySelector('[data-action="phone"]').disabled = atTitle;
+    app.innerHTML = atTitle ? title() : `
+      <div class="case-shell">
+        <aside class="case-rail"><div class="case-id">${label("FIELD INVESTIGATION")}<strong>CASE 02</strong><small>SINGAPORE, SG</small></div>
+          <nav aria-label="Case progress">${C.sequence.map((beat, i) => {
+            const unavailable = state.outcome || i > C.sequence.indexOf(state.unlocked);
+            return `<button data-action="jump" data-value="${beat}" ${state.stage === beat ? 'aria-current="step"' : ""} ${unavailable && state.stage !== beat ? "disabled" : ""}><span>${String(i + 1).padStart(2, "0")}</span>${beats[beat][0]}</button>`;
+          }).join("")}</nav>
+          <div class="rail-agenda">${label("OPTIONAL AGENDA")}<b>${remaining()}</b><small>${saveAvailable ? "Progress autosaves" : "Save unavailable in this browser"}</small></div>
+        </aside>
+        <main id="main" class="case-main"><div class="case-banner">${label(beats[state.stage][1])}${label(`CASE 02 / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
+          ${notice ? `<section class="notice" aria-label="Latest update"><button type="button" data-action="dismiss" aria-label="Dismiss update">×</button>${notice}</section>` : ""}
+          ${renderBeat[state.stage]()}</main></div>`;
+    if (focus === "heading") app.querySelector("h1").focus();
+    else if (focus === "notice") app.querySelector(".notice button")?.focus();
+    else if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
+    else if (identity) {
+      const target = [...app.querySelectorAll("[data-action]")].find(el => el.dataset.action === identity[0] && el.dataset.value === identity[1]);
+      if (target) (target.disabled ? app.querySelector("h1") : target).focus({ preventScroll: true });
+    }
+  }
+  function move(stage) {
+    if (C.sequence.indexOf(stage) > C.sequence.indexOf(state.unlocked)) state.unlocked = stage;
+    state.stage = stage;
+    notice = "";
+    save();
+    render("heading");
+    window.scrollTo(0, 0);
+  }
+  function updateNotice(markup, message) {
+    notice = markup;
+    render("notice");
+    announce.textContent = message;
+  }
+  function openDialog(view) {
+    const content = {
+      settings: () => `<h2 id="utility-title">Settings</h2>
+        ${select("scale", "Text size", { 100: "100%", 115: "115%", 130: "130%", 150: "150%" }, String(settings.scale))}
+        <label class="check"><input id="access" type="checkbox" ${settings.access ? "checked" : ""}> Accessibility mode · unlimited optional agenda</label>
+        <label class="check"><input id="contrast" type="checkbox" ${settings.contrast ? "checked" : ""}> High-contrast mode</label>
+        <p class="note">Use Tab / Shift+Tab to move, Enter or Space to activate, and Escape to close a panel. The game has no timers; opening this panel never costs a slot.</p>`,
+      phone: () => `<h2 id="utility-title">Executive phone</h2><div class="phone-tabs" aria-label="Phone sections">${Object.entries({ agenda: "Agenda", contacts: "Contacts", journal: "Journal", hints: "Hints" }).map(([id, name]) =>
+        `<button class="button small ${tab === id ? "selected" : ""}" data-action="tab" data-value="${id}" aria-pressed="${tab === id}">${name}</button>`).join("")}</div>
+        ${{
+          agenda: `<h3>${remaining()} optional slots remaining</h3><p>Essential clues and both verification routes are free.</p><ul>${Object.entries(C.optional).map(([id, o]) => `<li>${o.title} · ${state.optionals.includes(id) ? "Complete" : "Not used"}</li>`).join("")}</ul>`,
+          contacts: '<h3>Secure contacts</h3><p><b>Anika Rao:</b> “Keep the provenance on everything. If you need outside verification, ask through counsel.”</p><p><b>Isabella Vale:</b> Advisory investor and dinner host.</p><p><b>Dr. Lena Park:</b> Independent research and asset assessment.</p>',
+          journal: `<h3>Case 02 · ${beats[state.stage][0]}</h3><p>Find out how the unpublished valuation reached the rival bidding team.</p>${state.evidence.length ? `<div class="cards">${Object.keys(allEvidence()).map(card).join("")}</div>` : "<p>No sources collected yet.</p>"}`,
+          hints: `<h3>Investigator’s hints</h3>${state.hint ? `<ol>${C.hints.slice(0, state.hint).map(hint => `<li>${hint}</li>`).join("")}</ol>` : "<p>Reveal a hint when you’re stuck. Hints do not spend agenda slots.</p>"}${choice("Reveal next hint", "hint", "", "", state.hint >= C.hints.length)}`,
+        }[tab]}`,
+      replay: () => '<h2 id="utility-title">Replay Case 02?</h2><p>A fresh run starts from the briefing. The current run is kept as a separate checkpoint, replacing any earlier checkpoint.</p>' + choice("Start new run", "start", "replay", "primary"),
+      archive: () => '<h2 id="utility-title">Restore earlier run?</h2><p>Swap your current run with the earlier checkpoint.</p>' + choice("Restore checkpoint", "restore", "", "primary"),
+      review: () => `<h2 id="utility-title">Lock this verdict?</h2><p><b>${C.suspects[state.verdict.suspect]}</b></p>${state.verdict.suspect === "defer" ?
+        "<p>No finding will be issued. Anika will restrict access pending review.</p>" :
+        `<p>${C.methods[state.verdict.method]} · ${C.motives[state.verdict.motive]}</p><p>Cited proof: ${state.verdict.proof.filter(Boolean).map(id => C.evidence[id].title).join("; ")}.</p><p>${C.responses[state.verdict.response].detail}</p>`}${choice("Confirm verdict", "submit", "", "primary")}`,
+    };
+    modal.innerHTML = `<div class="dialog-body"><button class="close" data-action="close" aria-label="Close panel">×</button>${content[view]()}</div>`;
+    if (!modal.open) modal.showModal();
+    modal.querySelector(".close").focus();
+  }
+  modal.addEventListener("close", () => { confirmVerdict = false; });
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button || button.disabled) return;
+    const { action, value } = button.dataset;
+    if (action === "settings" || action === "phone" || action === "replay" || action === "archive") return openDialog(action);
+    if (action === "close") return modal.close();
+    if (action === "tab") { tab = value; return openDialog("phone"); }
+    if (action === "title") { modal.close(); atTitle = true; notice = ""; return render("heading"); }
+    if (action === "start" || action === "resume" || action === "restore") {
+      modal.close();
+      if (action === "start") { if (value === "replay") archive = state; state = C.fresh(); }
+      if (action === "restore") [state, archive] = [archive, state];
+      atTitle = false;
+      pairSelection = ["", ""];
+      return move(state.stage);
+    }
+    if (!state || atTitle) return;
+    if (action === "hint") { state.hint = Math.min(state.hint + 1, C.hints.length); save(); return openDialog("phone"); }
+    if (action === "dismiss") { notice = ""; return render("heading"); }
+    if (state.outcome) return;
+    if (action === "advance" || action === "jump") return move(value);
+    if (action === "objective") state.objective = value;
+    if (action === "approach") C.approach(state, value);
+    if (action === "followup") state.followup = true;
+    if (action === "collect") {
+      C.collect(state, value);
+      save();
+      return updateNotice(card(value), `Source collected: ${C.evidence[value].title}`);
+    }
+    if (action === "optional") C.optionalAction(state, value, settings.access);
+    if (action === "verify" && C.verify(state, value)) {
+      save();
+      return updateNotice(card("D"), "Source collected: authenticated rival receipt");
+    }
+    if (action === "pair") {
+      const result = C.pair(state, ...pairSelection);
+      save();
+      return updateNotice(`<p>${result}</p>`, result);
+    }
+    if (action === "review") { confirmVerdict = true; return openDialog("review"); }
+    if (action === "submit" && confirmVerdict) {
+      state.verdict.proof = state.verdict.suspect === "defer" ? [] : state.verdict.proof.filter(Boolean);
+      if (C.resolve(state)) { modal.close(); return move("epilogue"); }
+    }
+    save();
+    render(action === "approach" ? "heading" : "");
+  });
+
+  document.addEventListener("change", ({ target }) => {
+    const { id, value, checked } = target;
+    if (id === "scale") settings.scale = Number(value);
+    else if (id === "access" || id === "contrast") settings[id] = checked;
+    else if (id === "pair-first" || id === "pair-second") {
+      pairSelection[id === "pair-first" ? 0 : 1] = value;
+      return;
+    } else if (state && !state.outcome && ["suspect", "method", "motive", "response", "proof-0", "proof-1", "proof-2"].includes(id)) {
+      if (id.startsWith("proof-")) state.verdict.proof[Number(id.at(-1))] = value;
+      else state.verdict[id] = value;
+      save();
+      return render(id);
+    } else return;
+    save();
+    applySettings();
+    render();
+  });
+
+  applySettings();
+  render();
+})();

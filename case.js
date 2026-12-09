@@ -1,0 +1,162 @@
+const CaseFile = (() => {
+  const evidence = {
+    A: { title: "Term sheet · Version A", kind: "Fact", time: "14:05", source: "Novidia deal archive", text: "$47 billion. Watermark NOV-A. Distribution manifest: Isabella Vale’s advisory portal." },
+    B: { title: "Term sheet · Version B", kind: "Fact", time: "14:07", source: "Novidia deal archive", text: "$45 billion. Watermark NOV-B. Sent to Dr. Lena Park for a separate research asset assessment." },
+    C: { title: "Signed portal receipt", kind: "Fact", time: "15:42", source: "Authorized security review", text: "An identity-verified session belonging to Isabella Vale opened NOV-A before the rival revised its bid. Authorized access is not itself a leak." },
+    D: { title: "Authenticated rival receipt", kind: "Fact", time: "16:11", source: "Rival bidder’s compliance office", text: "A signed delivery record names Isabella Vale as sender, the rival’s deal desk as recipient, and NOV-A as the attachment. Compliance verified the signature against its independent intake record." },
+    E: { title: "Dinner menu", kind: "Fact", time: "20:00", source: "Printed menu at the dinner", text: "Late-harvest dessert wine: S$47 per glass. The number appears on the menu but says nothing about who had a valuation." },
+    F: { title: "Authenticated meeting record", kind: "Fact", time: "16:11", source: "Signed venue attendance record", text: "The venue put Lena in a moderated Q&A at 16:11. She attended the rival bidder’s panel, but that alone does not connect her to the delivery." },
+    G: { title: "Isabella’s account", kind: "Claim", time: "20:05", source: "Dinner conversation · Isabella Vale", text: "Isabella says the number was a guess based on the dessert wine. She does not explain why she singled out the board’s unpublished figure." },
+    H: { title: "Bid revision memo", kind: "Fact", time: "16:26", source: "Novidia counsel’s bid timeline", text: "The competing offer was revised shortly after the rival’s intake desk logged the delivery. Timing suggests a benefit, but does not establish the sender." },
+  };
+
+  const connections = {
+    AC: "Access established: Isabella’s verified session opened the copy with the unpublished $47B valuation.",
+    AD: "Copy traced: the rival received the exact deal-room copy assigned to Isabella’s advisory portal.",
+    CD: "Access and action: separate records identify Isabella both opening NOV-A and sending it to the rival.",
+    BF: "Competing theory weakened: Lena had a different draft and was at a moderated Q&A when NOV-A was delivered.",
+    EG: "Account tested: the menu explains why 47 might be said aloud, not why the rival received NOV-A.",
+    DH: "Potential motive: the rival raised its offer after receiving the leaked valuation.",
+  };
+
+  const approaches = {
+    friendly: { label: "Friendly", line: "“Forty-seven? I was hoping you’d tell me that was the wine.”", answer: "“Buy a bottle and I’ll swear it was. Listen, you didn’t hear this from me: ask for the rival’s compliance desk, not its deal team.”" },
+    direct: { label: "Direct", line: "“That figure hasn’t gone to my board. Where did you hear it?”", answer: "“The wine list. Unless your board is pricing by the glass.” She sets down her fork. “Ask your security chief what your team sent out this afternoon.”" },
+    skeptical: { label: "Skeptical", line: "“An oddly precise guess. Let’s see whether the records agree.”", answer: "“Then check the records. The rival’s panel organizer should at least be willing to give you an official contact.”" },
+  };
+
+  const suspects = { isabella: "Isabella Vale", lena: "Dr. Lena Park", coincidence: "Coincidence / no operative", defer: "Defer · insufficient proof" };
+  const methods = { disclosure: "Forwarded the advisory copy", panel: "Shared her research draft", guess: "Guessed from the menu", unknown: "Not established" };
+  const motives = { leverage: "Give the rival bidding leverage", research: "Protect independent research", innocent: "No hostile motive", unknown: "Not established" };
+  const responses = {
+    confront: { label: "Confront discreetly", detail: "Meet in private; revoke deal-room access with Anika present." },
+    refer: { label: "Refer to counsel", detail: "Preserve the records and refer the case for independent review." },
+    cooperate: { label: "Offer supervised cooperation", detail: "Contain the leak, then offer a monitored agreement about her handler." },
+    contain: { label: "Contain and protect", detail: "Restrict access without naming anyone publicly." },
+    public: { label: "Accuse publicly", detail: "Name your suspect on the record. An unsupported accusation can damage Novidia’s reputation." },
+  };
+
+  const optional = {
+    toast: { title: "Stay for a quiet toast", text: "Isabella admits she’s tired of translating what founders want into what markets will let them have. She thanks you for keeping the conversation off the record." },
+    timeline: { title: "Request an expanded bid timeline", text: "Counsel sends the revised bid timestamp. The delivery preceded the revision by fifteen minutes." },
+    checkin: { title: "Check in with Lena", text: "You promise not to turn a conference appearance into a public accusation. Lena offers to keep the line open." },
+  };
+
+  const outcomes = {
+    confirmed: { title: "Disclosure confirmed", tag: "CASE CLOSED", text: "NOV-A was Isabella’s copy. Her verified portal session shows she opened it; the independent compliance record shows she delivered it to the rival. She admits she was paid for commercial intelligence." },
+    unproven: { title: "Suspicion unproven", tag: "REVIEW PENDING", text: "You named Isabella, but your citations don’t establish both access and delivery. Anika restricts deal-room access pending review. An independent audit later traces NOV-A to Isabella, after the rival has already acted on it." },
+    incorrect: { title: "The wrong conclusion", tag: "CONTAINMENT DELAYED", text: "The rival keeps its advantage while Novidia pursues the wrong explanation. Anika’s team contains the immediate exposure at extra cost. A later audit shows Isabella opened NOV-A and sent it herself; neither Lena’s panel nor the wine menu explains the transmission." },
+    deferred: { title: "Verdict deferred", tag: "CASE UNRESOLVED", text: "You decline to make a finding. Anika preserves the file, but several witnesses stop returning calls. In a later incident a compliance reviewer authenticates the NOV-A delivery, exposing Isabella after the trail to her handler has gone cold." },
+  };
+
+  const hints = [
+    "Location: the hotel office has two term sheets. Inspect both before picking a theory.",
+    "Contradiction: the $47 on the menu is a price. Which actual term sheet contains the unpublished $47 billion valuation?",
+    "Connection: pair the leaked copy with proof of who opened it. Then compare that with the independent rival delivery record.",
+  ];
+  const sequence = ["briefing", "dinner", "office", "verify", "board", "verdict", "epilogue"];
+
+  function fresh() {
+    return {
+      version: 1, stage: "briefing", unlocked: "briefing", objective: "", approach: "", evidence: [],
+      links: [], optionals: [], hint: 0, followup: false, route: "", outcome: null,
+      verdict: { suspect: "", method: "", motive: "", response: "", proof: [] },
+      campaign: { security: 70, reputation: 60, trust: { Isabella: 0, Anika: 0, Lena: 0, Maya: 0, Sofia: 0, Clara: 0, Tess: 0 }, orchid: [] },
+    };
+  }
+
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  function trust(state, name, delta) {
+    state.campaign.trust[name] = clamp(state.campaign.trust[name] + delta, -2, 2);
+  }
+  function collect(state, id) {
+    if (!state.evidence.includes(id)) state.evidence.push(id);
+  }
+  function approach(state, choice) {
+    if (state.approach || !approaches[choice]) return;
+    state.approach = choice;
+    collect(state, "G");
+    if (choice === "friendly") trust(state, "Isabella", 1);
+    if (choice === "skeptical") trust(state, "Isabella", -1);
+    if (choice === "direct") trust(state, "Anika", 1);
+  }
+  function optionalAction(state, id, openAgenda) {
+    if (!optional[id] || state.optionals.includes(id) || (!openAgenda && state.optionals.length >= 3)) return false;
+    state.optionals.push(id);
+    if (id === "toast") trust(state, "Isabella", 1);
+    if (id === "checkin") trust(state, "Lena", 1);
+    if (id === "timeline") collect(state, "H");
+    if (id === "counsel") trust(state, "Anika", 1);
+    return true;
+  }
+  optional.counsel = { title: "Arrange a private counsel consult", text: "Counsel advises restricting access first and preserving evidence independently. Anika appreciates that you asked before going on record." };
+
+  function verify(state, route) {
+    if (state.route || !state.evidence.includes("A") || !state.evidence.includes("C")) return false;
+    if (route === "interview" && !state.followup) return false;
+    if (route !== "security" && route !== "interview") return false;
+    state.route = route;
+    collect(state, "D");
+    return true;
+  }
+
+  function pair(state, first, second) {
+    if (first === second || !state.evidence.includes(first) || !state.evidence.includes(second)) return "Select two different sources you’ve collected.";
+    const key = [first, second].sort().join("");
+    if (!connections[key]) return "These sources don’t independently support a new claim. Compare their dates, copy IDs and provenance.";
+    if (!state.links.includes(key)) state.links.push(key);
+    return connections[key];
+  }
+
+  function canRenderVerdict(verdict) {
+    return Boolean(suspects[verdict.suspect] && (verdict.suspect === "defer" ||
+      (methods[verdict.method] && motives[verdict.motive] && responses[verdict.response] &&
+        new Set(verdict.proof).size === verdict.proof.length && verdict.proof.length >= 2 && verdict.proof.length <= 3)));
+  }
+
+  function resolve(state) {
+    const verdict = state.verdict;
+    if (state.outcome || !canRenderVerdict(verdict) ||
+      (verdict.suspect !== "defer" && verdict.proof.some(id => id === "E" || !state.evidence.includes(id)))) return false;
+    const { suspect, proof } = verdict;
+    const response = suspect === "defer" ? "contain" : verdict.response;
+    const complete = ["A", "C", "D"].every(id => proof.includes(id));
+    const outcome = suspect === "defer" ? "deferred" : suspect !== "isabella" ? "incorrect" : !complete ? "unproven" : "confirmed";
+    const campaign = state.campaign;
+    const exposure = { confirmed: 8, unproven: -8, incorrect: -12, deferred: -6 }[outcome];
+    const publicAccusation = response === "public";
+    campaign.security = clamp(campaign.security + exposure, 0, 100);
+    campaign.reputation = clamp(campaign.reputation + (outcome === "confirmed" && response === "refer" ? 8 :
+      outcome !== "confirmed" && publicAccusation ? -15 : outcome === "incorrect" ? -4 : 0), 0, 100);
+    if (suspect === "isabella") trust(state, "Isabella", outcome === "unproven" ? -2 : response === "cooperate" ? 1 : -1);
+    if (suspect === "lena") trust(state, "Lena", -2);
+    if (outcome === "confirmed") {
+      trust(state, "Anika", response === "public" ? -1 : 1);
+      campaign.orchid.push("Intermediary · Isabella’s handler correspondence (verified by Novidia counsel)");
+    } else if (outcome === "incorrect") trust(state, "Anika", -1);
+    state.outcome = outcome;
+    state.stage = state.unlocked = "epilogue";
+    return true;
+  }
+
+  const aftermath = {
+    confront: "In private, Isabella hands over the handler’s correspondence. Anika revokes access before dessert.",
+    refer: "Counsel takes custody of the records, cuts off access and verifies the handler correspondence. The board backs the referral.",
+    cooperate: "With access revoked, Isabella agrees to a monitored debrief and gives counsel the handler correspondence. She won’t promise friendship.",
+    contain: "Anika freezes the advisory account. Counsel independently obtains and verifies the handler correspondence.",
+    public: "You go on the record. The facts hold, but Isabella walks out and Anika warns that the spectacle has put future sources on notice.",
+  };
+
+  function consequence(state) {
+    if (state.outcome !== "confirmed") {
+      return state.verdict.suspect !== "defer" && state.verdict.response === "public"
+        ? "You went on the record before the evidence was ready. The board issues a correction and investors demand answers."
+        : state.outcome === "deferred" ? "Anika keeps the file open, but the opportunity for a supervised agreement has passed."
+          : "Anika handles containment behind closed doors and keeps a record of the missing proof.";
+    }
+    return aftermath[state.verdict.response] + " The signature on the file ends in one word: ORCHID.";
+  }
+
+  return { evidence, connections, approaches, suspects, methods, motives, responses, optional, outcomes, hints, sequence,
+    fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, resolve, consequence };
+})();
