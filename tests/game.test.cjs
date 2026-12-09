@@ -215,9 +215,11 @@ test("A substantiated public finding explains how counsel authenticates the ORCH
     await action(page, "advance", "verify").click();
     await action(page, "verify", "security").click();
     await toVerdict(page);
-    await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], response: "public" });
+    await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], response: "public", motive: "unknown" });
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
     assert.match(await page.locator("#main").textContent(), /Counsel independently recovers and authenticates the handler correspondence.*ORCHID/s);
+    assert.match(await page.locator("#main").textContent(), /Our ORCHID client has authorized payment/);
+    assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
   });
 });
 

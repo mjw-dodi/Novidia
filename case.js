@@ -32,10 +32,10 @@ const CaseFile = (() => {
   const motives = { leverage: "Give the rival bidding leverage", research: "Protect independent research", innocent: "No hostile motive", unknown: "Not established" };
   const responses = {
     confront: { label: "Confront discreetly", detail: "Meet in private; revoke deal-room access with Anika present." },
-    refer: { label: "Refer to counsel", detail: "Preserve the records and refer the case for independent review." },
+    refer: { label: "Refer to counsel", detail: "Preserve the records for independent review. A substantiated referral strengthens the board’s confidence." },
     cooperate: { label: "Offer supervised cooperation", detail: "Contain the leak, then offer a monitored agreement about her handler." },
     contain: { label: "Contain and protect", detail: "Restrict access without naming anyone publicly." },
-    public: { label: "Accuse publicly", detail: "Name your suspect on the record. An unsupported accusation can damage Novidia’s reputation." },
+    public: { label: "Accuse publicly", detail: "Go on the record. A substantiated disclosure can strengthen Novidia’s reputation, but going public risks trust. An unsupported accusation damages reputation." },
   };
   const allowedResponses = {
     isabella: Object.keys(responses),
@@ -128,7 +128,7 @@ const CaseFile = (() => {
   }
 
   function disclosureTheory(verdict) {
-    return verdict.method === "disclosure" && verdict.motive === "leverage";
+    return verdict.method === "disclosure" && ["leverage", "unknown"].includes(verdict.motive);
   }
 
   const disclosureLinks = {
@@ -150,7 +150,7 @@ const CaseFile = (() => {
     const exposure = { confirmed: 8, unproven: -8, incorrect: -12, deferred: -6 }[outcome];
     const publicAccusation = response === "public";
     campaign.security = clamp(campaign.security + exposure, 0, 100);
-    campaign.reputation = clamp(campaign.reputation + (outcome === "confirmed" && response === "refer" ? 8 :
+    campaign.reputation = clamp(campaign.reputation + (outcome === "confirmed" && (response === "refer" || publicAccusation) ? 8 :
       outcome !== "confirmed" && publicAccusation ? -15 : outcome === "incorrect" ? -4 : 0), 0, 100);
     if (suspect === "isabella") trust(state, "Isabella", outcome === "unproven" ? -2 : response === "cooperate" ? 1 : -1);
     if (suspect === "lena") trust(state, "Lena", -2);
@@ -183,7 +183,7 @@ const CaseFile = (() => {
         ? "You went on the record before the evidence was ready. The board issues a correction and investors demand answers."
         : "Anika handles containment behind closed doors and keeps a record of the missing proof.";
     }
-    return aftermath[response] + " The signature on the file ends in one word: ORCHID.";
+    return aftermath[response] + " The handler’s message says, “Our ORCHID client has authorized payment.”";
   }
 
   return { evidence, connections, approaches, dinnerCover, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
