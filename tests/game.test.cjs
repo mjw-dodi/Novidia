@@ -86,7 +86,12 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     await shareDinner(page, "friendly");
     await action(page, "collect", "E").click();
     await action(page, "optional", "toast").click();
-    await inspect(page, ["A", "B", "C", "F"]);
+    await action(page, "advance", "office").click();
+    for (const id of ["A", "B", "C", "F"]) {
+      await page.keyboard.press("Tab");
+      assert.equal(await action(page, "collect", id).evaluate(el => el === document.activeElement), true);
+    }
+    for (const id of ["A", "B", "C", "F"]) await action(page, "collect", id).click();
     if (screenshots) {
       await action(page, "dismiss").click();
       await page.screenshot({ path: join(screenshots, "henson-office.png") });

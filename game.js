@@ -114,11 +114,12 @@
   }
   function office() {
     const spots = { A: "Deal folder A", B: "Research folder B", C: "Secure terminal", F: "Venue attendance log" };
-    return `<div class="scene office-scene"><span class="scene-caption">03 / EXECUTIVE HOTEL OFFICE</span>
+    return `<section class="section">${label("21:10 SGT · SUITE 39")}
+      ${heading("Hotel office", "Inspect the folders, terminal and attendance log. Anika’s signed security review is ready at the terminal.")}</section>
+      <div class="scene office-scene"><span class="scene-caption">03 / EXECUTIVE HOTEL OFFICE</span>
       <div class="hotspots">${Object.entries(spots).map(([id, name]) =>
         choice(`<span class="spot-code">${id}</span><span>${name}</span>${state.evidence.includes(id) ? '<span aria-label="collected">✓</span>' : ""}`, "collect", id, "hotspot")).join("")}</div>
-      </div><section class="section">${label("21:10 SGT · SUITE 39")}
-      ${heading("Hotel office", "Inspect the folders, terminal and attendance log. Anika’s signed security review is ready at the terminal.")}
+      </div><section class="section">
       ${optional("timeline")}
       <div class="actions">${next("Verify the delivery", "verify")}</div></section>`;
   }
