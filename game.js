@@ -85,16 +85,19 @@
   function scenery(type, caption) {
     return `<div class="scene ${type}"><span class="scene-caption">${caption}</span></div>`;
   }
+  function roster() {
+    return `<div class="roster">
+      <div><span class="portrait isabella" aria-hidden="true">IV</span><div><b>Isabella Vale</b><small>Investor · Advisory portal access</small></div></div>
+      <div><span class="portrait lena" aria-hidden="true">LP</span><div><b>Dr. Lena Park</b><small>Researcher · Separate asset review</small></div></div>
+      <div><span class="portrait anika" aria-hidden="true">AR</span><div><b>Anika Rao</b><small>Novidia chief security officer</small></div></div>
+    </div>`;
+  }
   function briefing() {
     const locked = state.unlocked !== "briefing";
     return `${scenery("dispatch", "01 / NOVIdIA EXECUTIVE DISPATCH".toUpperCase())}
       <section class="section">${label("CASE 02 · INCIDENT REPORT")}
         ${heading("The Billion-Dollar Dinner", "Novidia’s unpublished acquisition valuation may have reached a rival bidder. Find out whether anyone disclosed it, how they did it, and what you can prove.")}
-        <div class="roster">
-          <div><span class="portrait isabella" aria-hidden="true">IV</span><div><b>Isabella Vale</b><small>Investor · Advisory portal access</small></div></div>
-          <div><span class="portrait lena" aria-hidden="true">LP</span><div><b>Dr. Lena Park</b><small>Researcher · Separate asset review</small></div></div>
-          <div><span class="portrait anika" aria-hidden="true">AR</span><div><b>Anika Rao</b><small>Novidia chief security officer</small></div></div>
-        </div>
+        ${roster()}
         ${locked ? `<h2>Personal objective</h2><p><b>${objectives[state.objective][0]}</b> · Locked when you left the briefing.</p>` :
           `<h2>Choose a personal objective</h2><div class="choice-grid">${Object.entries(objectives).map(([id, [name, text]]) => choice(`<b>${name}</b><small>${text}</small>`, "objective", id, state.objective === id ? "selected" : "", false, state.objective === id)).join("")}</div>`}
         <div class="actions">${next("Attend the dinner", "dinner", !state.objective)}</div>
@@ -142,18 +145,27 @@
         ${!ready ? '<p class="note">Both routes need the signed portal receipt. Ask Anika at dinner or check the hotel-office terminal.</p>' : ""}
         ${!state.followup ? '<p class="note">To open the interview route, follow up with Isabella at dinner.</p>' : ""}`}
       ${optional("checkin")}${optional("counsel")}
-      <div class="actions">${next("Open the evidence board", "board")}</div></section>`;
+      <div class="actions">${next(state.route ? "Open the evidence board" : "Open the board without verifying", "board")}</div></section>`;
   }
   const allEvidence = () => Object.fromEntries([...state.evidence].sort().map(id => [id, `${id} · ${C.evidence[id].title}`]));
   function board() {
+    const early = C.sequence.indexOf(state.unlocked) < C.sequence.indexOf("board");
+    const ready = C.missingDisclosureLinks(state.evidence).length === 0;
     return `<section class="section">${label("ANALYSIS / SOURCES & TIMELINE")}${heading("Evidence board", "Pair independent sources to test a claim. A connection is an inference, not a verdict.")}
+      <div class="callout"><b>What are you trying to prove?</b><p>If a confidential valuation was disclosed, your finding needs to connect three things: what was in the copy, who opened it, and who sent it. You do not need to link every pair on the board.</p>
+        <p>${ready ? "You have sources to test all three links. Compare them, then cite the relevant records in your verdict." :
+          "You’re still missing a source for at least one link. You can keep investigating or reach a finding based on what you have."}</p></div>
+      <h2>People in the case</h2>${roster()}
       <div class="pairing"><h2>Corroborate a claim</h2><div class="choice-grid two">
       ${select("pair-first", "First source", allEvidence(), pairSelection[0])}
       ${select("pair-second", "Second source", allEvidence(), pairSelection[1])}</div>
-      <div class="actions">${choice("Compare sources", "pair", "", "primary")}</div></div>
+      <div class="actions">${choice("Compare sources", "pair", "", "primary", state.evidence.length < 2)}</div></div>
       ${state.links.length ? `<h2>Linked claims</h2><ul class="links">${state.links.map(key => `<li>${label(`${key.split("").join(" + ")} / INFERENCE`)}<p>${C.connections[key]}</p></li>`).join("")}</ul>` : ""}
+      ${state.links.includes("EG") ? `<div class="callout"><b>Follow-up · The wine explanation</b>
+        ${state.boardFollowup ? '<p id="board-followup" tabindex="-1"><b>Henson:</b> “The menu says forty-seven dollars. Why did you say billion?”</p><p><b>Isabella:</b> “You asked if I knew the valuation. All I’m willing to say is where the number came from.”</p><p>The answer doesn’t explain the unit. Check the records before drawing a conclusion.</p>' :
+          `<p>The menu explains the number, but not the unit. Put that difference to Isabella.</p><div class="actions">${choice("Question Isabella about the wine explanation", "board-followup")}</div>`}</div>` : ""}
       <h2>Case timeline <span class="count">${state.evidence.length}</span></h2><div class="cards">${[...state.evidence].sort((a, b) => C.evidence[a].time.localeCompare(C.evidence[b].time)).map(card).join("")}</div>
-      <div class="actions">${next("Prepare your verdict", "verdict")}</div></section>`;
+      <div class="actions">${early ? choice("Return to investigation", "jump", state.unlocked, "primary") : next(ready ? "Prepare your verdict" : "Prepare a verdict with current evidence", "verdict")}</div></section>`;
   }
   function verdict() {
     const v = state.verdict;
@@ -217,7 +229,7 @@
       <div class="case-shell">
         <aside class="case-rail"><div class="case-id">${label("FIELD INVESTIGATION")}<strong>CASE 02</strong><small>SINGAPORE, SG</small></div>
           <nav aria-label="Case progress">${C.sequence.map((beat, i) => {
-            const unavailable = state.outcome || i > C.sequence.indexOf(state.unlocked);
+            const unavailable = state.outcome || (beat !== "board" && i > C.sequence.indexOf(state.unlocked));
             return `<button data-action="jump" data-value="${beat}" ${state.stage === beat ? 'aria-current="step"' : ""} ${unavailable && state.stage !== beat ? "disabled" : ""}><span>${String(i + 1).padStart(2, "0")}</span>${beats[beat][0]}</button>`;
           }).join("")}</nav>
           <div class="rail-agenda">${label("OPTIONAL AGENDA")}<b>${remaining()}</b><small>${saveAvailable ? "Progress autosaves" : "Save unavailable in this browser"}</small></div>
@@ -246,9 +258,9 @@
     render("heading");
     window.scrollTo(0, 0);
   }
-  function move(stage, record = true) {
+  function move(stage, record = true, unlock = true) {
     atTitle = false;
-    if (C.sequence.indexOf(stage) > C.sequence.indexOf(state.unlocked)) state.unlocked = stage;
+    if (unlock && C.sequence.indexOf(stage) > C.sequence.indexOf(state.unlocked)) state.unlocked = stage;
     state.stage = stage;
     notice = "";
     save();
@@ -261,8 +273,8 @@
     if (!state || view?.novidiaView === "title") return showTitle(false);
     const stage = view?.novidiaView;
     const index = C.sequence.indexOf(stage);
-    const canVisit = !state.outcome && view?.run === state.runId && index >= 0 && index <= C.sequence.indexOf(state.unlocked);
-    move(canVisit ? stage : state.stage, false);
+    const canVisit = !state.outcome && view?.run === state.runId && index >= 0 && (stage === "board" || index <= C.sequence.indexOf(state.unlocked));
+    move(canVisit ? stage : state.stage, false, false);
   });
   function updateNotice(markup, message) {
     const trigger = document.activeElement;
@@ -314,7 +326,7 @@
       if (action === "restore") [state, archive] = [archive, state];
       if (!state.runId) state.runId = newRunId();
       pairSelection = ["", ""];
-      return move(state.stage);
+      return move(state.stage, true, false);
     }
     if (!state || atTitle) return;
     if (action === "hint") { state.hint = Math.min(state.hint + 1, C.hints.length); save(); return openDialog("phone"); }
@@ -327,7 +339,7 @@
       return;
     }
     if (state.outcome) return;
-    if (action === "advance" || action === "jump") return move(value);
+    if (action === "advance" || action === "jump") return move(value, true, action === "advance");
     if (action === "objective" && state.unlocked === "briefing") state.objective = value;
     if (action === "approach") C.approach(state, value);
     if (action === "followup") state.followup = true;
@@ -355,6 +367,12 @@
       const result = C.pair(state, ...pairSelection);
       save();
       return updateNotice(`<p>${result}</p>`, result);
+    }
+    if (action === "board-followup" && state.links.includes("EG")) {
+      state.boardFollowup = true;
+      save();
+      render("board-followup");
+      return;
     }
     if (action === "review") { confirmVerdict = true; return openDialog("review"); }
     if (action === "submit" && confirmVerdict) {

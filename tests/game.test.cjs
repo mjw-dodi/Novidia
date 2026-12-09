@@ -169,6 +169,9 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
       await action(page, "pair").click();
     }
     assert.match(await page.locator(".links").textContent(), /Access established.*Competing theory weakened.*Account tested/s);
+    await action(page, "board-followup").click();
+    assert.match(await page.locator("#board-followup").textContent(), /Why did you say billion/);
+    assert.match(await page.locator("#main").textContent(), /still missing a source for at least one link/);
     assert.doesNotMatch(await page.locator("#main").textContent(), /deliver(?:y|ed)|rival received|rival’s intake desk/i);
 
     await action(page, "jump", "verify").click();
@@ -177,6 +180,7 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
     assert.match(await page.locator("dialog").textContent(), /The rival received NOV-A/);
     await action(page, "close").click();
     await action(page, "advance", "board").click();
+    assert.match(await page.locator("#main").textContent(), /sources to test all three links/);
     await page.selectOption("#pair-first", "A");
     await page.selectOption("#pair-second", "D");
     await action(page, "pair").click();
@@ -374,4 +378,16 @@ test("Picking up a clue reads it in place without scrolling away", async () => {
     await action(page, "dismiss").click();
     assert.equal(await page.evaluate(() => scrollY), scroll);
   }, { width: 850, height: 620 });
+});
+
+test("The evidence board is available at briefing without bypassing the investigation", async () => {
+  await play(async page => {
+    await action(page, "start").click();
+    await page.locator("nav").locator(action(page, "jump", "board")).click();
+    assert.equal(await page.locator("h1").textContent(), "Evidence board");
+    assert.match(await page.locator(".roster").textContent(), /Isabella Vale.*Dr. Lena Park/s);
+    assert.equal(await action(page, "advance", "verdict").count(), 0);
+    await page.getByRole("button", { name: "Return to investigation" }).click();
+    assert.ok(await action(page, "advance", "dinner").isDisabled());
+  });
 });
