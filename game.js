@@ -39,6 +39,14 @@
     integrity: ["Earn the board’s trust", "Build a record that can stand on its own."],
     connections: ["Keep doors open", "Find room for cooperation after containment."],
   };
+  const nextQuestions = {
+    briefing: "Choose a personal objective before dinner.",
+    dinner: "Find out why Isabella mentioned the unpublished valuation.",
+    office: "Compare the two copies and check who had access.",
+    verify: "Look for independent proof of whether the file was sent.",
+    board: "Test the link between confidential contents, access and delivery.",
+    verdict: "Decide what the evidence supports and how to respond.",
+  };
   const trustNames = ["Hostile", "Guarded", "Neutral", "Receptive", "Allied"];
   const confidenceLevels = { tentative: "Tentative", likely: "Likely", confident: "Confident" };
   const choice = (label, action, value = "", style = "", disabled = false, pressed) =>
@@ -102,6 +110,7 @@
       <section class="section">${label("CASE 02 · INCIDENT REPORT")}
         ${heading("The Billion-Dollar Dinner", "Novidia’s unpublished acquisition valuation may have reached a rival bidder. Find out whether anyone disclosed it, how they did it, and what you can prove.")}
         ${roster()}
+        <p class="note">Case stakes: IP security starts at 70/100 (how exposed Novidia’s work is), and reputation at 60/100 (board and public support). Your finding and response change both.</p>
         ${locked ? `<h2>Personal objective</h2><p><b>${objectives[state.objective][0]}</b> · Locked when you left the briefing.</p>` :
           `<h2>Choose a personal objective</h2><div class="choice-grid">${Object.entries(objectives).map(([id, [name, text]]) => choice(`<b>${name}</b><small>${text}</small>`, "objective", id, state.objective === id ? "selected" : "", false, state.objective === id)).join("")}</div>`}
         <div class="actions">${next("Attend the dinner", "dinner", !state.objective)}</div>
@@ -216,8 +225,8 @@
       <div class="metrics"><div>${label("IP SECURITY")}<b>${progress(security, 70)}</b></div>
         <div>${label("REPUTATION")}<b>${progress(reputation, 60)}</b></div>
         <div>${label("ORCHID LINKS")}<b>${orchid.length}<small> / 4 authenticated</small></b></div></div>
-      ${orchid.length ? `<p class="note">${orchid[0]}</p>` : ""}
-      <h2>Trust updates</h2><div class="trust">${["Isabella", "Anika", "Lena"].map(name => `<span><b>${name}</b> ${trustNames[trust[name] + 2]} (${trust[name] > 0 ? "+" : ""}${trust[name]})</span>`).join("")}</div>
+      <p class="note">The ORCHID links are leads to a wider intelligence operation. ${orchid.length ? orchid[0] : "No link was authenticated in this run."}</p>
+      <h2>Trust updates</h2><p class="note">Trust reflects both your earlier conversations and how you responded to the findings.</p><div class="trust">${["Isabella", "Anika", "Lena"].map(name => `<span><b>${name}</b> ${trustNames[trust[name] + 2]} (${trust[name] > 0 ? "+" : ""}${trust[name]})</span>`).join("")}</div>
       <h2>Case recap</h2><dl class="recap">
         <dt>Objective</dt><dd>${objectives[state.objective][0]} · ${fulfilled ? "Met" : "Not met"}</dd>
         <dt>Dinner approach</dt><dd>${C.approaches[state.approach].label}</dd>
@@ -262,6 +271,11 @@
     if (replace) history.replaceState(view, "");
     else if (history.state?.novidiaView !== view.novidiaView || history.state?.run !== view.run) history.pushState(view, "");
   }
+  function recapNotice() {
+    if (!state || state.outcome) return "";
+    const sources = Object.values(allEvidence()).join("; ");
+    return `<h2 class="recap-title">Back on the case</h2><p>${sources ? `Collected: ${sources}.` : "No sources collected yet."}</p><p><b>Next question:</b> ${nextQuestions[state.stage]}</p>`;
+  }
   function showTitle(record = true) {
     atTitle = true;
     notice = "";
@@ -270,11 +284,11 @@
     render("heading");
     window.scrollTo(0, 0);
   }
-  function move(stage, record = true, unlock = true) {
+  function move(stage, record = true, unlock = true, recap = false) {
     atTitle = false;
     if (unlock && C.sequence.indexOf(stage) > C.sequence.indexOf(state.unlocked)) state.unlocked = stage;
     state.stage = stage;
-    notice = "";
+    notice = recap ? recapNotice() : "";
     save();
     if (record) recordView();
     render("heading");
@@ -302,11 +316,16 @@
         <label class="check"><input id="access" type="checkbox" ${settings.access ? "checked" : ""}> Accessibility mode · unlimited optional agenda</label>
         <label class="check"><input id="contrast" type="checkbox" ${settings.contrast ? "checked" : ""}> High-contrast mode</label>
         <p class="note">Use Tab / Shift+Tab to move, Enter or Space to activate, and Escape to close a panel. The game has no timers; opening this panel never costs a slot.</p>`,
-      phone: () => `<h2 id="utility-title">Executive phone</h2><div class="phone-tabs" aria-label="Phone sections">${Object.entries({ agenda: "Agenda", contacts: "Contacts", journal: "Journal", hints: "Hints" }).map(([id, name]) =>
+      phone: () => `<h2 id="utility-title">Executive phone</h2><div class="phone-tabs" aria-label="Phone sections">${Object.entries({ agenda: "Agenda", contacts: "Contacts", messages: "Messages", journal: "Journal", hints: "Hints" }).map(([id, name]) =>
         `<button class="button small ${tab === id ? "selected" : ""}" data-action="tab" data-value="${id}" aria-pressed="${tab === id}">${name}</button>`).join("")}</div>
         ${{
           agenda: `<h3>${settings.access ? "Unlimited optional slots" : `${remaining()} optional slots left`}</h3><p>Essential clues and both verification routes are free.</p><ul>${Object.entries(C.optional).map(([id, o]) => `<li>${o.title} · ${state.optionals.includes(id) ? "Complete" : "Not used"}</li>`).join("")}</ul>`,
           contacts: '<h3>Secure contacts</h3><p><b>Anika Rao:</b> “Keep the provenance on everything. If you need outside verification, ask through counsel.”</p><p><b>Isabella Vale:</b> Advisory investor and dinner host.</p><p><b>Dr. Lena Park:</b> Independent research and asset assessment.</p>',
+          messages: `<h3>Secure messages</h3>
+            <p><b>Anika Rao · Case opened:</b> Keep the provenance on everything. If you need outside verification, ask through counsel.</p>
+            ${state.evidence.includes("C") ? "<p><b>Anika Rao · Portal review:</b> C is signed and on file. It records access, not transmission.</p>" : ""}
+            ${state.evidence.includes("H") ? "<p><b>Novidia Counsel · Bid timeline:</b> H is in your journal. It records the revision time, not the reason.</p>" : ""}
+            ${state.evidence.includes("D") ? "<p><b>Novidia Counsel · Rival reply:</b> We authenticated D independently of our portal review. Compare the intake record with the other sources.</p>" : ""}`,
           journal: `<h3>Case 02 · ${beats[state.stage][0]}</h3><p>${state.evidence.includes("D") ?
             "The rival received NOV-A. Trace the copy and test what the evidence shows." :
             "Find out whether the unpublished valuation reached the rival bidding team and, if it did, how."}</p>${state.evidence.length ? `<div class="cards">${Object.keys(allEvidence()).map(card).join("")}</div>` : "<p>No sources collected yet.</p>"}`,
@@ -343,7 +362,7 @@
       if (action === "restore") [state, archive] = [archive, state];
       if (!state.runId) state.runId = newRunId();
       pairSelection = ["", ""];
-      return move(state.stage, true, false);
+      return move(state.stage, true, false, action !== "start");
     }
     if (!state || atTitle) return;
     if (action === "hint") { state.hint = Math.min(state.hint + 1, C.hints.length); save(); return openDialog("phone", true); }
@@ -429,6 +448,7 @@
   });
 
   applySettings();
+  if (!atTitle) notice = recapNotice();
   recordView(true);
   render();
 })();

@@ -105,6 +105,8 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     }
     await page.reload();
     assert.equal(await page.locator("h1").textContent(), "Hotel office");
+    assert.match(await page.locator(".notice").textContent(), /Back on the case.*Collected:.*Next question:/s);
+    await action(page, "dismiss").click();
     await page.goBack();
     await page.getByRole("heading", { name: "The dinner", exact: true }).waitFor();
     await page.goForward();
@@ -112,6 +114,10 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     assert.match(await action(page, "collect", "A").textContent(), /✓/);
     await action(page, "advance", "verify").click();
     await action(page, "verify", "security").click();
+    await action(page, "phone").click();
+    await action(page, "tab", "messages").click();
+    assert.match(await page.locator("dialog").textContent(), /Portal review.*Rival reply.*authenticated D independently/s);
+    await action(page, "close").click();
     await action(page, "advance", "board").click();
     await page.selectOption("#pair-first", "A");
     await page.selectOption("#pair-second", "C");
