@@ -114,7 +114,7 @@ small { color: var(--muted); }
 .callout, .pairing, .metrics > div, .teaser { background: var(--panel); padding: .8rem; border: 1px solid var(--line); }
 .callout { margin: .85rem 0; }
 .callout p { color: var(--muted); }
-.notice { position: relative; padding: .65rem 3rem .65rem clamp(.75rem, 2vw, 1.5rem); border-bottom: 1px solid var(--line); background: #283931; }
+.notice { position: fixed; z-index: 1; inset: .65rem .65rem auto auto; width: min(30rem, calc(100% - 1.3rem)); max-height: 45vh; overflow: auto; padding: .65rem 3rem .65rem .85rem; border: 1px solid var(--line); background: #283931; box-shadow: 0 .3rem 1rem #0008; }
 .notice .evidence-card { padding: 0; border: 0; background: transparent; }
 .notice button, .close { position: absolute; top: .55rem; right: .65rem; border: 1px solid var(--line); color: var(--ink); background: var(--bg); font-size: 1.35rem; width: 2rem; height: 2rem; line-height: 1; }
 .pairing h2 { margin-top: 0; }

@@ -16,6 +16,7 @@
   let atTitle = !state || saved.atTitle === true;
   if (state && !state.runId) state.runId = newRunId();
   let notice = "";
+  let noticeTrigger = null;
   let pairSelection = ["", ""];
   let confirmVerdict = false;
   let tab = "agenda";
@@ -223,8 +224,8 @@
         <main id="main" class="case-main"><div class="case-banner">${label(beats[state.stage][1])}${label(`CASE 02 / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
           ${notice ? `<section class="notice" aria-label="Latest update"><button type="button" data-action="dismiss" aria-label="Dismiss update">×</button>${notice}</section>` : ""}
           ${renderBeat[state.stage]()}</main></div>`;
-    if (focus === "heading") app.querySelector("h1").focus();
-    else if (focus === "notice") app.querySelector(".notice button")?.focus();
+    if (focus === "heading" || focus === "heading-still") app.querySelector("h1").focus({ preventScroll: focus === "heading-still" });
+    else if (focus === "notice") app.querySelector(".notice button")?.focus({ preventScroll: true });
     else if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
     else if (identity) {
       const target = [...app.querySelectorAll("[data-action]")].find(el => el.dataset.action === identity[0] && el.dataset.value === identity[1]);
@@ -263,6 +264,8 @@
     move(canVisit ? stage : state.stage, false);
   });
   function updateNotice(markup, message) {
+    const trigger = document.activeElement;
+    noticeTrigger = [trigger?.dataset.action, trigger?.dataset.value];
     notice = markup;
     render("notice");
     announce.textContent = message;
@@ -314,7 +317,14 @@
     }
     if (!state || atTitle) return;
     if (action === "hint") { state.hint = Math.min(state.hint + 1, C.hints.length); save(); return openDialog("phone"); }
-    if (action === "dismiss") { notice = ""; return render("heading"); }
+    if (action === "dismiss") {
+      notice = "";
+      render("heading-still");
+      const trigger = [...app.querySelectorAll("button[data-action]")].find(el =>
+        el.dataset.action === noticeTrigger?.[0] && el.dataset.value === noticeTrigger?.[1]);
+      if (trigger && !trigger.disabled) trigger.focus({ preventScroll: true });
+      return;
+    }
     if (state.outcome) return;
     if (action === "advance" || action === "jump") return move(value);
     if (action === "objective" && state.unlocked === "briefing") state.objective = value;

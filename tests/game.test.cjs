@@ -353,3 +353,20 @@ test("Settings cannot save zero-sized text, and a legacy invalid size recovers o
     assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "130%");
   });
 });
+
+test("Picking up a clue reads it in place without scrolling away", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, []);
+    const folder = action(page, "collect", "A");
+    await folder.evaluate(el => el.scrollIntoView({ block: "center" }));
+    const scroll = await page.evaluate(() => scrollY);
+    assert.ok(scroll > 0);
+    await folder.click();
+    assert.equal(await page.evaluate(() => scrollY), scroll);
+    assert.equal(await action(page, "dismiss").evaluate(el => el === document.activeElement), true);
+    assert.match(await page.locator(".notice").textContent(), /Term sheet · Version A/);
+    await action(page, "dismiss").click();
+    assert.equal(await page.evaluate(() => scrollY), scroll);
+  }, { width: 850, height: 620 });
+});
