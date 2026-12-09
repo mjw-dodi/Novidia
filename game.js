@@ -125,11 +125,11 @@
   function verification() {
     const ready = state.evidence.includes("A") && state.evidence.includes("C");
     return `<section class="section">${label("21:25 SGT · SECURE LINE")}
-      ${heading("Verify the delivery", "Knowing who opened a copy isn’t the same as proving who sent it. Both routes ask a compliant, independent source to authenticate the transfer.")}
+      ${heading("Verify the delivery", "Knowing who opened a copy isn’t the same as proving it was sent. Ask the rival’s compliance office for an independent record.")}
       <div class="dialogue"><span class="portrait anika" aria-hidden="true">AR</span><div>${label("ANIKA RAO")}<blockquote>“Get me an authenticated delivery record. I won’t act on a wine list.”</blockquote></div></div>
-      ${state.route ? `<div class="callout"><b>${state.route === "security" ? "Anika’s security review" : "Panel organizer interview"}</b><p>${state.route === "security" ?
-        "Anika requests the record through counsel. The rival’s compliance officer sends an authenticated copy directly to Novidia." :
-        "The organizer puts you in touch with the compliance officer, who sends the same independently authenticated record."}</p></div>` :
+      ${state.route ? `<div class="callout"><b>${state.route === "security" ? "Anika’s security review" : "Panel organizer interview"}</b>${state.route === "security" ?
+        "<p>Anika requests the record through counsel. The rival’s compliance officer sends an authenticated copy directly to Novidia.</p>" :
+        "<p><b>Panel organizer:</b> “I can’t speak for their deal team. The compliance office will have the intake record.”</p><p><b>Compliance officer:</b> “I checked the signature against our intake log. I’m sending the record to your counsel; they can verify it independently.”</p>"}</div>` :
         `<div class="choice-grid two">
          ${choice("<b>Ask Anika</b><small>Send a formal request via Novidia counsel.</small>", "verify", "security", "", !ready)}
          ${choice("<b>Interview the panel organizer</b><small>Make contact via Isabella’s dinner lead.</small>", "verify", "interview", "", !ready || !state.followup)}

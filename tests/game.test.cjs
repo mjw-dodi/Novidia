@@ -248,6 +248,7 @@ test("Interview corroborates access and transfer; a finding without Version A is
     await action(page, "advance", "verify").click();
     await action(page, "verify", "interview").click();
     assert.match(await page.locator(".notice").textContent(), /Authenticated rival receipt/);
+    assert.match(await page.locator(".callout").textContent(), /Panel organizer:.*Compliance officer:.*intake log/s);
     await action(page, "advance", "board").click();
     await page.selectOption("#pair-first", "C");
     await page.selectOption("#pair-second", "D");
