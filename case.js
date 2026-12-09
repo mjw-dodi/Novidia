@@ -7,7 +7,7 @@ const CaseFile = (() => {
     E: { title: "Dinner menu", kind: "Fact", time: "20:00", source: "Printed menu at the dinner", text: "Late-harvest dessert wine: S$47 per glass. The number appears on the menu but says nothing about who had a valuation." },
     F: { title: "Authenticated meeting record", kind: "Fact", time: "16:11", source: "Signed venue attendance record", text: "The venue put Lena in a moderated Q&A at 16:11. It confirms her whereabouts at the rival bidder’s panel, not whom she shared information with." },
     G: { title: "Isabella’s account", kind: "Claim", time: "20:05", source: "Dinner conversation · Isabella Vale", text: "Isabella says the number was a guess based on the dessert wine. She does not explain why she singled out the board’s unpublished figure." },
-    H: { title: "Bid revision memo", kind: "Fact", time: "16:26", source: "Novidia counsel’s bid timeline", text: "The rival raised its offer at 16:26. The revision alone does not establish what information the rival had." },
+    H: { title: "Bid revision memo", kind: "Fact", time: "16:26", source: "Novidia counsel’s bid timeline", text: "The rival revised its offer at 16:26. The memo does not say by how much, in which direction, or why." },
   };
 
   const connections = {
@@ -16,7 +16,7 @@ const CaseFile = (() => {
     CD: "Access and action: separate records identify Isabella opening and sending NOV-A. Neither record identifies what valuation NOV-A contained.",
     BF: "Competing theory weakened: Lena had the $45B research draft and was in a moderated Q&A at 16:11. Neither record ties her to the $47B valuation.",
     EG: "Account tested: the menu makes 47 a plausible guess, but doesn’t establish how Isabella knew the $47B valuation.",
-    DH: "Potential motive: the rival raised its offer after receiving the leaked valuation.",
+    DH: "Sequence established: the rival revised its bid 15 minutes after receiving NOV-A. The timing is consistent with a bidding advantage, but it doesn’t establish Isabella’s reason for sending the file.",
   };
 
   const approaches = {
@@ -44,7 +44,7 @@ const CaseFile = (() => {
 
   const optional = {
     toast: { title: "Stay for a quiet toast", text: "Isabella admits she’s tired of translating what founders want into what markets will let them have. She thanks you for keeping the conversation off the record." },
-    timeline: { title: "Request an expanded bid timeline", text: "Counsel confirms that the rival raised its bid at 16:26. The memo does not say what prompted the revision." },
+    timeline: { title: "Request an expanded bid timeline", text: "Counsel confirms that the rival revised its bid at 16:26. The memo does not say what prompted the revision." },
     checkin: { title: "Check in with Lena", text: "You promise not to turn a conference appearance into a public accusation. Lena offers to keep the line open." },
   };
 

@@ -319,7 +319,10 @@
       save();
       return updateNotice(card(value), `Source collected: ${C.evidence[value].title}`);
     }
-    if (action === "optional") C.optionalAction(state, value, settings.access);
+    if (action === "optional" && C.optionalAction(state, value, settings.access) && value === "timeline") {
+      save();
+      return updateNotice(card("H"), "Source collected: bid revision memo");
+    }
     if (action === "verify" && C.verify(state, value)) {
       save();
       return updateNotice(card("D"), "Source collected: authenticated rival receipt");

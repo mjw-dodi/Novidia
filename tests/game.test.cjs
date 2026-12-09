@@ -145,6 +145,8 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
     await action(page, "collect", "E").click();
     await inspect(page, ["A", "B", "C", "F"]);
     await action(page, "optional", "timeline").click();
+    assert.match(await page.locator(".notice").textContent(), /H \/ Fact \/ 16:26.*Bid revision memo/s);
+    assert.equal(await page.locator("#announce").textContent(), "Source collected: bid revision memo");
     await action(page, "advance", "verify").click();
     await action(page, "advance", "board").click();
     assert.equal(await page.locator('#pair-first option[value="D"]').count(), 0);
@@ -163,6 +165,10 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
     await page.selectOption("#pair-second", "D");
     await action(page, "pair").click();
     assert.match(await page.locator(".links").textContent(), /the rival received the exact deal-room copy/);
+    await page.selectOption("#pair-first", "D");
+    await page.selectOption("#pair-second", "H");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".notice").textContent(), /revised its bid 15 minutes after receiving NOV-A.*doesn’t establish Isabella’s reason/);
   });
 });
 
