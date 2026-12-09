@@ -123,6 +123,33 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
   });
 });
 
+test("The board doesn’t confirm the rival delivery without its authenticated receipt", async () => {
+  await play(async page => {
+    await shareDinner(page, "friendly");
+    await action(page, "collect", "E").click();
+    await inspect(page, ["A", "B", "C", "F"]);
+    await action(page, "optional", "timeline").click();
+    await action(page, "advance", "verify").click();
+    await action(page, "advance", "board").click();
+    assert.equal(await page.locator('#pair-first option[value="D"]').count(), 0);
+    for (const [first, second] of [["A", "C"], ["B", "F"], ["E", "G"]]) {
+      await page.selectOption("#pair-first", first);
+      await page.selectOption("#pair-second", second);
+      await action(page, "pair").click();
+    }
+    assert.match(await page.locator(".links").textContent(), /Access established.*Competing theory weakened.*Account tested/s);
+    assert.doesNotMatch(await page.locator("#main").textContent(), /deliver(?:y|ed)|rival received|rival’s intake desk/i);
+
+    await action(page, "jump", "verify").click();
+    await action(page, "verify", "security").click();
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "A");
+    await page.selectOption("#pair-second", "D");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /the rival received the exact deal-room copy/);
+  });
+});
+
 test("A public accusation of Lena continues the story with security, reputation and trust costs", async () => {
   await play(async page => {
     await shareDinner(page, "skeptical");

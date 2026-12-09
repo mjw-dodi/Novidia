@@ -5,17 +5,17 @@ const CaseFile = (() => {
     C: { title: "Signed portal receipt", kind: "Fact", time: "15:42", source: "Authorized security review", text: "An identity-verified session belonging to Isabella Vale opened NOV-A before the rival revised its bid. Authorized access is not itself a leak." },
     D: { title: "Authenticated rival receipt", kind: "Fact", time: "16:11", source: "Rival bidder’s compliance office", text: "A signed delivery record names Isabella Vale as sender, the rival’s deal desk as recipient, and NOV-A as the attachment. Compliance verified the signature against its independent intake record." },
     E: { title: "Dinner menu", kind: "Fact", time: "20:00", source: "Printed menu at the dinner", text: "Late-harvest dessert wine: S$47 per glass. The number appears on the menu but says nothing about who had a valuation." },
-    F: { title: "Authenticated meeting record", kind: "Fact", time: "16:11", source: "Signed venue attendance record", text: "The venue put Lena in a moderated Q&A at 16:11. She attended the rival bidder’s panel, but that alone does not connect her to the delivery." },
+    F: { title: "Authenticated meeting record", kind: "Fact", time: "16:11", source: "Signed venue attendance record", text: "The venue put Lena in a moderated Q&A at 16:11. It confirms her whereabouts at the rival bidder’s panel, not whom she shared information with." },
     G: { title: "Isabella’s account", kind: "Claim", time: "20:05", source: "Dinner conversation · Isabella Vale", text: "Isabella says the number was a guess based on the dessert wine. She does not explain why she singled out the board’s unpublished figure." },
-    H: { title: "Bid revision memo", kind: "Fact", time: "16:26", source: "Novidia counsel’s bid timeline", text: "The competing offer was revised shortly after the rival’s intake desk logged the delivery. Timing suggests a benefit, but does not establish the sender." },
+    H: { title: "Bid revision memo", kind: "Fact", time: "16:26", source: "Novidia counsel’s bid timeline", text: "The rival raised its offer at 16:26. The revision alone does not establish what information the rival had." },
   };
 
   const connections = {
     AC: "Access established: Isabella’s verified session opened the copy with the unpublished $47B valuation.",
     AD: "Copy traced: the rival received the exact deal-room copy assigned to Isabella’s advisory portal.",
     CD: "Access and action: separate records identify Isabella both opening NOV-A and sending it to the rival.",
-    BF: "Competing theory weakened: Lena had a different draft and was at a moderated Q&A when NOV-A was delivered.",
-    EG: "Account tested: the menu explains why 47 might be said aloud, not why the rival received NOV-A.",
+    BF: "Competing theory weakened: Lena had the $45B research draft and was in a moderated Q&A at 16:11. Neither record ties her to the $47B valuation.",
+    EG: "Account tested: the menu makes 47 a plausible guess, but doesn’t establish how Isabella knew the $47B valuation.",
     DH: "Potential motive: the rival raised its offer after receiving the leaked valuation.",
   };
 
@@ -38,7 +38,7 @@ const CaseFile = (() => {
 
   const optional = {
     toast: { title: "Stay for a quiet toast", text: "Isabella admits she’s tired of translating what founders want into what markets will let them have. She thanks you for keeping the conversation off the record." },
-    timeline: { title: "Request an expanded bid timeline", text: "Counsel sends the revised bid timestamp. The delivery preceded the revision by fifteen minutes." },
+    timeline: { title: "Request an expanded bid timeline", text: "Counsel confirms that the rival raised its bid at 16:26. The memo does not say what prompted the revision." },
     checkin: { title: "Check in with Lena", text: "You promise not to turn a conference appearance into a public accusation. Lena offers to keep the line open." },
   };
 
@@ -52,7 +52,7 @@ const CaseFile = (() => {
   const hints = [
     "Location: the hotel office has two term sheets. Inspect both before picking a theory.",
     "Contradiction: the $47 on the menu is a price. Which actual term sheet contains the unpublished $47 billion valuation?",
-    "Connection: pair the leaked copy with proof of who opened it. Then compare that with the independent rival delivery record.",
+    "Connection: pair the $47B term sheet with proof of who opened it. Then look for independent evidence of whether anyone sent it.",
   ];
   const sequence = ["briefing", "dinner", "office", "verify", "board", "verdict", "epilogue"];
 
