@@ -181,7 +181,7 @@ test("A public accusation of Lena continues the story with security, reputation 
   });
 });
 
-test("Interview produces the same receipt; omitting it makes the accusation unproven", async () => {
+test("Interview corroborates access and transfer; a finding without Version A is still unproven", async () => {
   await play(async page => {
     await shareDinner(page, "direct");
     await action(page, "followup").click();
@@ -189,9 +189,15 @@ test("Interview produces the same receipt; omitting it makes the accusation unpr
     await action(page, "advance", "verify").click();
     await action(page, "verify", "interview").click();
     assert.match(await page.locator(".notice").textContent(), /Authenticated rival receipt/);
-    await toVerdict(page);
-    await finish(page, { suspect: "isabella", evidence: ["A", "C"], response: "confront" });
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "C");
+    await page.selectOption("#pair-second", "D");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /Neither record identifies what valuation NOV-A contained/);
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "isabella", evidence: ["C", "D"], response: "confront" });
     assert.equal(await page.locator("h1").textContent(), "Suspicion unproven");
+    assert.match(await page.locator("#main").textContent(), /missing Version A linking NOV-A to the confidential \$47B valuation/);
     assert.match(await page.locator(".metrics").textContent(), /62.*60/s);
   });
 });

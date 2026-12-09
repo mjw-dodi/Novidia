@@ -13,7 +13,7 @@ const CaseFile = (() => {
   const connections = {
     AC: "Access established: Isabella’s verified session opened the copy with the unpublished $47B valuation.",
     AD: "Copy traced: the rival received the exact deal-room copy assigned to Isabella’s advisory portal.",
-    CD: "Access and action: separate records identify Isabella both opening NOV-A and sending it to the rival.",
+    CD: "Access and action: separate records identify Isabella opening and sending NOV-A. Neither record identifies what valuation NOV-A contained.",
     BF: "Competing theory weakened: Lena had the $45B research draft and was in a moderated Q&A at 16:11. Neither record ties her to the $47B valuation.",
     EG: "Account tested: the menu makes 47 a plausible guess, but doesn’t establish how Isabella knew the $47B valuation.",
     DH: "Potential motive: the rival raised its offer after receiving the leaked valuation.",
@@ -122,13 +122,20 @@ const CaseFile = (() => {
     return verdict.method === "disclosure" && verdict.motive === "leverage";
   }
 
+  const disclosureLinks = {
+    A: "Version A linking NOV-A to the confidential $47B valuation",
+    C: "the signed portal receipt establishing that Isabella opened NOV-A",
+    D: "the authenticated rival receipt establishing that Isabella sent NOV-A",
+  };
+  const missingDisclosureLinks = (proof) => Object.keys(disclosureLinks).filter(id => !proof.includes(id)).map(id => disclosureLinks[id]);
+
   function resolve(state) {
     const verdict = state.verdict;
     if (state.outcome || !canRenderVerdict(verdict) ||
       (verdict.suspect !== "defer" && verdict.proof.some(id => id === "E" || !state.evidence.includes(id)))) return false;
     const { suspect, proof } = verdict;
     const response = finalResponse(verdict);
-    const complete = disclosureTheory(verdict) && ["A", "C", "D"].every(id => proof.includes(id));
+    const complete = disclosureTheory(verdict) && missingDisclosureLinks(proof).length === 0;
     const outcome = suspect === "defer" ? "deferred" : suspect !== "isabella" ? "incorrect" : !complete ? "unproven" : "confirmed";
     const campaign = state.campaign;
     const exposure = { confirmed: 8, unproven: -8, incorrect: -12, deferred: -6 }[outcome];
@@ -167,5 +174,5 @@ const CaseFile = (() => {
   }
 
   return { evidence, connections, approaches, suspects, methods, motives, responses, optional, outcomes, hints, sequence,
-    fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, resolve, consequence };
+    fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, missingDisclosureLinks, resolve, consequence };
 })();

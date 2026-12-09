@@ -157,7 +157,7 @@
       ${!v.suspect || deferring ? "" : `
         <div class="choice-grid two">${select("method", "Proposed method", C.methods, v.method)}${select("motive", "Proposed motive", C.motives, v.motive)}</div>
         <fieldset><legend>Proof slots · Attach 2–3 different sources</legend>
-          <p class="note">The dinner menu is not admissible as proof of disclosure.</p>
+          <p class="note">For a disclosure finding, cite the records that establish the confidential contents, access and delivery. The menu can explain the dinner remark, not whether a file was sent.</p>
           <div class="choice-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")).join("")}</div>
         </fieldset>
         ${select("response", "Response", Object.fromEntries(Object.entries(C.responses).map(([id, r]) => [id, r.label])), v.response)}
@@ -170,11 +170,13 @@
     const { security, reputation, trust, orchid } = state.campaign;
     const progress = (value, initial) => `${value}<small> / 100 · ${value - initial >= 0 ? "+" : "−"}${Math.abs(value - initial)}</small>`;
     const response = C.finalResponse(state.verdict);
+    const missingLinks = C.missingDisclosureLinks(state.verdict.proof);
     const fulfilled = state.objective === "discretion" ? response !== "public" :
       state.objective === "integrity" ? state.outcome === "confirmed" : state.outcome === "confirmed" && response === "cooperate";
     return `${scenery("dispatch", "07 / CONFIDENTIAL FIELD REPORT")}<section class="section">
       ${label(result.tag)}${heading(result.title, result.text)}
       ${state.outcome === "unproven" && !C.disclosureTheory(state.verdict) ? "<p>Your proposed method or motive did not support a deliberate disclosure to give the rival bidding leverage.</p>" : ""}
+      ${state.outcome === "unproven" && missingLinks.length ? `<p>Your citations were missing ${missingLinks.join("; ")}.</p>` : ""}
       <p>${C.consequence(state)}</p>
       <div class="metrics"><div>${label("IP SECURITY")}<b>${progress(security, 70)}</b></div>
         <div>${label("REPUTATION")}<b>${progress(reputation, 60)}</b></div>
