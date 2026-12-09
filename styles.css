@@ -116,11 +116,13 @@ small { color: var(--muted); }
 .callout, .pairing, .metrics > div, .teaser { background: var(--panel); padding: .8rem; border: 1px solid var(--line); }
 .callout { margin: .85rem 0; }
 .callout p { color: var(--muted); }
-.notice { position: fixed; z-index: 1; inset: 4rem .65rem auto auto; width: min(30rem, calc(100% - 1.3rem)); max-height: 45vh; overflow: auto; padding: .65rem 3rem .65rem .85rem; border: 1px solid var(--line); background: #283931; box-shadow: 0 .3rem 1rem #0008; pointer-events: none; }
+.notice { position: fixed; z-index: 1; inset: min(4rem, 25vh) .65rem auto auto; width: min(30rem, calc(100% - 1.3rem)); border: 1px solid var(--line); background: #283931; box-shadow: 0 .3rem 1rem #0008; }
+.notice-content { max-height: 45vh; overflow-y: auto; overscroll-behavior-y: contain; padding: .65rem max(3rem, 61px) .65rem .85rem; }
+.notice-content:focus-visible { outline-offset: -2px; }
+.notice .evidence-card + .evidence-card { margin-top: .6rem; }
 .notice .evidence-card { padding: 0; border: 0; background: transparent; }
 .recap-title { font-size: 1.2rem; margin: 0 0 .35rem; }
 .notice button, .close { position: absolute; top: .55rem; right: .65rem; border: 1px solid var(--control-line); color: var(--ink); background: var(--bg); font-size: 1.35rem; width: 44px; height: 44px; line-height: 1; pointer-events: auto; }
-.notice { padding-right: max(3rem, 61px); }
 .pairing h2 { margin-top: 0; }
 .field { display: grid; align-content: start; gap: .23rem; margin: .45rem 0; font-size: .82rem; font-weight: 650; min-width: 0; }
 .picker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem; min-height: 44px; padding: .45rem .6rem; border: 1px solid var(--control-line); background: var(--bg); }

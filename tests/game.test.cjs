@@ -441,6 +441,40 @@ for (const [width, height] of [[320, 568], [667, 375], [740, 360], [844, 390]]) 
   });
 }
 
+test("A two-clue discovery scrolls independently at large phone text sizes", async () => {
+  await play(async page => {
+    await action(page, "start").click();
+    await action(page, "objective", "integrity").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "approach", "direct").click();
+    await inspect(page, ["C"]);
+    await action(page, "advance", "verify").click();
+    await action(page, "settings").click();
+    await page.selectOption("#scale", "150");
+    await action(page, "close").click();
+    await action(page, "verify", "security").click();
+    const content = page.locator(".notice-content");
+    const cards = content.locator(".evidence-card");
+    assert.equal(await cards.count(), 2);
+    assert.match(await cards.last().textContent(), /Term sheet · Version A/);
+    assert.ok(await content.evaluate(el => el.scrollHeight > el.clientHeight));
+    const before = await page.evaluate(() => scrollY);
+    assert.ok(await page.evaluate(() => scrollY + innerHeight < document.documentElement.scrollHeight));
+    const { x, y, width, height } = await content.boundingBox();
+    await page.mouse.move(x + width / 3, y + height / 2);
+    await page.mouse.wheel(0, 1000);
+    await page.waitForFunction(() => {
+      const el = document.querySelector(".notice-content");
+      return el.scrollHeight - el.clientHeight - el.scrollTop <= 1;
+    });
+    await page.mouse.wheel(0, 1000);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(() => scrollY), before);
+    await action(page, "dismiss").click();
+    assert.equal(await content.count(), 0);
+  }, { width: 320, height: 568 });
+});
+
 test("Settings cannot save zero-sized text, and a legacy invalid size recovers on reload", async () => {
   await play(async page => {
     await page.evaluate(() => localStorage.setItem("novidia-case-02-v1", JSON.stringify({ settings: { scale: 0 } })));

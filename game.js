@@ -258,7 +258,7 @@
             <small>${saveAvailable ? "Progress autosaves" : "Save unavailable in this browser"}</small></div>
         </aside>
         <main id="main" class="case-main"><div class="case-banner">${label(beats[state.stage][1])}${label(`CASE 02 / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
-          ${notice ? `<section class="notice" aria-label="Latest update"><button type="button" data-action="dismiss" aria-label="Dismiss update">×</button>${notice}</section>` : ""}
+          ${notice ? `<section class="notice" aria-label="Latest update"><button type="button" data-action="dismiss" aria-label="Dismiss update">×</button><div class="notice-content" tabindex="0" role="region" aria-label="Update details">${notice}</div></section>` : ""}
           ${renderBeat[state.stage]()}</main></div>`;
     if (focus === "heading" || focus === "heading-still") app.querySelector("h1").focus({ preventScroll: focus === "heading-still" });
     else if (focus === "notice") app.querySelector(".notice button")?.focus({ preventScroll: true });
