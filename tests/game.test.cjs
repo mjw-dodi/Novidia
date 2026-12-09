@@ -179,6 +179,10 @@ test("Correct citations cannot confirm a disclosure with an incompatible method 
 test("A public accusation of Lena continues the story with security, reputation and trust costs", async () => {
   await play(async page => {
     await shareDinner(page, "skeptical");
+    await action(page, "jump", "briefing").click();
+    assert.match(await page.locator("#main").textContent(), /Earn the board’s trust · Locked/);
+    assert.equal(await action(page, "objective", "discretion").count(), 0);
+    await action(page, "advance", "dinner").click();
     await inspect(page, ["B", "F"]);
     await action(page, "advance", "verify").click();
     assert.ok(await action(page, "verify", "security").isDisabled());

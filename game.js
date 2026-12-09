@@ -80,6 +80,7 @@
     return `<div class="scene ${type}"><span class="scene-caption">${caption}</span></div>`;
   }
   function briefing() {
+    const locked = state.unlocked !== "briefing";
     return `${scenery("dispatch", "01 / NOVIdIA EXECUTIVE DISPATCH".toUpperCase())}
       <section class="section">${label("CASE 02 · INCIDENT REPORT")}
         ${heading("The Billion-Dollar Dinner", "Novidia’s unpublished acquisition valuation may have reached a rival bidder. Find out whether anyone disclosed it, how they did it, and what you can prove.")}
@@ -88,8 +89,8 @@
           <div><span class="portrait lena" aria-hidden="true">LP</span><div><b>Dr. Lena Park</b><small>Researcher · Separate asset review</small></div></div>
           <div><span class="portrait anika" aria-hidden="true">AR</span><div><b>Anika Rao</b><small>Novidia chief security officer</small></div></div>
         </div>
-        <h2>Choose a personal objective</h2>
-        <div class="choice-grid">${Object.entries(objectives).map(([id, [name, text]]) => choice(`<b>${name}</b><small>${text}</small>`, "objective", id, state.objective === id ? "selected" : "")).join("")}</div>
+        ${locked ? `<h2>Personal objective</h2><p><b>${objectives[state.objective][0]}</b> · Locked when you left the briefing.</p>` :
+          `<h2>Choose a personal objective</h2><div class="choice-grid">${Object.entries(objectives).map(([id, [name, text]]) => choice(`<b>${name}</b><small>${text}</small>`, "objective", id, state.objective === id ? "selected" : "")).join("")}</div>`}
         <div class="actions">${next("Attend the dinner", "dinner", !state.objective)}</div>
       </section>`;
   }
@@ -285,7 +286,7 @@
     if (action === "dismiss") { notice = ""; return render("heading"); }
     if (state.outcome) return;
     if (action === "advance" || action === "jump") return move(value);
-    if (action === "objective") state.objective = value;
+    if (action === "objective" && state.unlocked === "briefing") state.objective = value;
     if (action === "approach") C.approach(state, value);
     if (action === "followup") state.followup = true;
     if (action === "collect") {
