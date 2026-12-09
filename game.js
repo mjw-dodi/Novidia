@@ -102,8 +102,8 @@
       <section class="section">${label("20:00 SGT · MARINA BAY")}
         ${heading("The dinner", "The board hasn’t seen the new valuation. Isabella leans across the table before your first course arrives.")}
         <div class="dialogue"><span class="portrait isabella" aria-hidden="true">IV</span><div>${label("ISABELLA VALE")}<blockquote>“Forty-seven billion seems a little ambitious, Henson.”</blockquote></div></div>
-        ${branch ? `<div class="transcript"><p><b>Henson Juang</b> ${branch.line}</p><p><b>Isabella Vale</b> ${branch.answer}</p>
-          ${state.followup ? "<p><b>Isabella Vale</b> “Ask the panel organizer for the compliance contact. You’ll need something more specific than my word.”</p>" : ""}</div>
+        ${branch ? `<div class="transcript"><p><b>Henson Juang</b> ${branch.line}</p><p><b>Isabella Vale</b> ${C.dinnerCover} ${branch.answer}</p>
+          ${state.followup ? "<p><b>Henson Juang</b> “I won’t quote you. Who can confirm what happened?”</p><p><b>Isabella Vale</b> “Ask the panel organizer for the compliance contact. That keeps my name off the request.”</p>" : ""}</div>
           <div class="actions">${choice("Read the menu", "collect", "E", "small", state.evidence.includes("E"))}
             ${choice("Follow up with Isabella", "followup", "", "small", state.followup)}
             ${choice("Ask Anika about distribution", "collect", "C", "small", state.evidence.includes("C"))}</div>

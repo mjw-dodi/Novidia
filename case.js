@@ -21,10 +21,11 @@ const CaseFile = (() => {
   };
 
   const approaches = {
-    friendly: { label: "Friendly", line: "“Forty-seven? I was hoping you’d tell me that was the wine.”", answer: "“Buy a bottle and I’ll swear it was. Listen, you didn’t hear this from me: ask for the rival’s compliance desk, not its deal team.”" },
-    direct: { label: "Direct", line: "“That figure hasn’t gone to my board. Where did you hear it?”", answer: "“The wine list. Unless your board is pricing by the glass.” She sets down her fork. “Ask your security chief what your team sent out this afternoon.”" },
-    skeptical: { label: "Skeptical", line: "“An oddly precise guess. Let’s see whether the records agree.”", answer: "“Then check the records. The rival’s panel organizer should at least be willing to give you an official contact.”" },
+    friendly: { label: "Friendly", line: "“Forty-seven? I was hoping you’d tell me that was the wine.”", answer: "“At these prices, the bottle ought to come with a board seat.” She lowers her voice. “If you can keep my name out of it, I can point you to someone who’ll answer on the record.”" },
+    direct: { label: "Direct", line: "“That figure hasn’t gone to my board. Where did you hear it?”", answer: "She sets down her fork. “Ask your security chief what your team sent out this afternoon.”" },
+    skeptical: { label: "Skeptical", line: "“An oddly precise guess. Let’s see whether the records agree.”", answer: "“Then check the records. If you want a witness, ask me without an audience.”" },
   };
+  const dinnerCover = "“I guessed from the wine list. Forty-seven a glass.”";
 
   const suspects = { isabella: "Isabella Vale", lena: "Dr. Lena Park", coincidence: "Coincidence / no operative", defer: "Defer · insufficient proof" };
   const methods = { disclosure: "Forwarded the advisory copy", panel: "Shared her research draft", guess: "Guessed from the menu", unknown: "Not established" };
@@ -180,6 +181,6 @@ const CaseFile = (() => {
     return aftermath[response] + " The signature on the file ends in one word: ORCHID.";
   }
 
-  return { evidence, connections, approaches, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
+  return { evidence, connections, approaches, dinnerCover, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
     fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, missingDisclosureLinks, resolve, consequence };
 })();

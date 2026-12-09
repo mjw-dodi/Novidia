@@ -195,6 +195,11 @@ test("Correct citations cannot confirm a disclosure with an incompatible method 
 test("A public accusation of Lena continues the story with security, reputation and trust costs", async () => {
   await play(async page => {
     await shareDinner(page, "skeptical");
+    assert.match(await page.locator(".transcript").textContent(), /I guessed from the wine list/);
+    await action(page, "phone").click();
+    await action(page, "tab", "journal").click();
+    assert.match(await page.locator("dialog").textContent(), /Isabella says the number was a guess based on the dessert wine/);
+    await action(page, "close").click();
     await action(page, "jump", "briefing").click();
     assert.match(await page.locator("#main").textContent(), /Earn the board’s trust · Locked/);
     assert.equal(await action(page, "objective", "discretion").count(), 0);
@@ -236,7 +241,9 @@ test("Responses fit the selected conclusion and switching clears an incompatible
 test("Interview corroborates access and transfer; a finding without Version A is still unproven", async () => {
   await play(async page => {
     await shareDinner(page, "direct");
+    assert.doesNotMatch(await page.locator(".transcript").textContent(), /compliance contact/i);
     await action(page, "followup").click();
+    assert.match(await page.locator(".transcript").textContent(), /compliance contact/i);
     await inspect(page, ["A", "C"]);
     await action(page, "advance", "verify").click();
     await action(page, "verify", "interview").click();
