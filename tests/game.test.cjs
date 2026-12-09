@@ -1,0 +1,524 @@
+const assert = require("node:assert/strict");
+const { execFile } = require("node:child_process");
+const { createServer } = require("node:net");
+const { join } = require("node:path");
+const { before, after, test } = require("node:test");
+const { chromium } = require("playwright");
+
+let browser, server;
+let url = process.env.GAME_URL;
+const executablePath = process.env.CHROME_EXECUTABLE;
+const screenshots = process.env.SCREENSHOT_DIR;
+
+before(async () => {
+  if (!url) {
+    const port = await new Promise((resolve, reject) => {
+      const probe = createServer().once("error", reject).listen(0, "127.0.0.1", () => {
+        const { port } = probe.address();
+        probe.close(() => resolve(port));
+      });
+    });
+    server = execFile("python3", ["-u", "-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: join(__dirname, "..") });
+    await new Promise((resolve, reject) => {
+      server.once("error", reject);
+      server.once("exit", code => reject(new Error(`Test server exited with code ${code}`)));
+      server.stdout.once("data", resolve);
+    });
+    url = `http://127.0.0.1:${port}`;
+  }
+  browser = await chromium.launch({ executablePath });
+});
+
+after(async () => {
+  try { await browser?.close(); } finally { server?.kill(); }
+});
+
+function action(page, name, value) {
+  return page.locator(`button[data-action="${name}"]${value === undefined ? "" : `[data-value="${value}"]`}`);
+}
+
+async function play(run, viewport) {
+  const page = await browser.newPage({ viewport: viewport || { width: 1440, height: 980 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(5000);
+  try {
+    await page.goto(url);
+    await run(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
+async function shareDinner(page, approach, objective = "integrity") {
+  await action(page, "start").press("Enter");
+  await action(page, "objective", objective).click();
+  assert.equal(await action(page, "objective", objective).getAttribute("aria-pressed"), "true");
+  await action(page, "advance", "dinner").click();
+  assert.equal(await action(page, "approach", approach).evaluate(el => el.getBoundingClientRect().top < innerHeight), true);
+  await action(page, "approach", approach).click();
+  assert.equal(await action(page, "collect", "E").evaluate(el => el.getBoundingClientRect().top < innerHeight), true);
+}
+
+async function inspect(page, clues) {
+  await action(page, "advance", "office").click();
+  for (const id of clues) await action(page, "collect", id).click();
+}
+
+async function toVerdict(page) {
+  await action(page, "advance", "board").click();
+  await action(page, "advance", "verdict").click();
+}
+
+async function finish(page, { suspect, evidence = [], response = "refer", method, motive, confidence }) {
+  await page.selectOption("#suspect", suspect);
+  if (suspect !== "defer") {
+    await page.selectOption("#method", method ?? (suspect === "isabella" ? "disclosure" : "panel"));
+    await page.selectOption("#motive", motive ?? (suspect === "isabella" ? "leverage" : "research"));
+    await page.selectOption("#response", response);
+    for (const [index, id] of evidence.entries()) await page.selectOption(`#proof-${index}`, id);
+    if (confidence) await action(page, "confidence", confidence).click();
+  }
+  await action(page, "review").click();
+  if (confidence) assert.match(await page.locator("dialog").textContent(), new RegExp(`Confidence: ${confidence}\\.`, "i"));
+  await action(page, "submit").click();
+}
+
+test("Anika route proves the leak, saves progress and carries the ORCHID lead forward", async () => {
+  await play(async page => {
+    if (screenshots) await page.screenshot({ path: join(screenshots, "henson-title.png") });
+    await shareDinner(page, "friendly");
+    if (screenshots) await page.screenshot({ path: join(screenshots, "henson-dinner-playtest.png") });
+    await action(page, "collect", "E").click();
+    await action(page, "optional", "toast").click();
+    assert.equal(await page.locator("#optional-result-toast").evaluate(el => el === document.activeElement), true);
+    assert.match(await page.locator("#announce").textContent(), /thanks you/);
+    await action(page, "advance", "office").click();
+    for (const id of ["A", "B", "C", "F"]) {
+      await page.keyboard.press("Tab");
+      assert.equal(await action(page, "collect", id).evaluate(el => el === document.activeElement), true);
+    }
+    for (const id of ["A", "B", "C", "F"]) await action(page, "collect", id).click();
+    if (screenshots) {
+      await action(page, "dismiss").click();
+      await page.screenshot({ path: join(screenshots, "henson-office.png") });
+    }
+    await page.reload();
+    assert.equal(await page.locator("h1").textContent(), "Hotel office");
+    assert.match(await page.locator(".notice").textContent(), /Back on the case.*Collected:.*Next question:/s);
+    await action(page, "dismiss").click();
+    await page.goBack();
+    await page.getByRole("heading", { name: "The dinner", exact: true }).waitFor();
+    await page.goForward();
+    await page.getByRole("heading", { name: "Hotel office", exact: true }).waitFor();
+    assert.match(await action(page, "collect", "A").textContent(), /✓/);
+    await action(page, "advance", "verify").click();
+    await action(page, "verify", "security").click();
+    await action(page, "phone").click();
+    await action(page, "tab", "messages").click();
+    assert.match(await page.locator("dialog").textContent(), /Portal review.*Rival reply.*authenticated D independently/s);
+    await action(page, "close").click();
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "A");
+    await page.selectOption("#pair-second", "C");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /Access established/);
+    await page.selectOption("#pair-first", "E");
+    await page.selectOption("#pair-second", "A");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".notice").textContent(), /don’t independently support/);
+    await action(page, "advance", "verdict").click();
+    await page.selectOption("#suspect", "isabella");
+    assert.equal(await page.locator('#proof-0 option[value="E"]').count(), 0);
+    assert.ok(await action(page, "review").isDisabled());
+    await page.selectOption("#method", "disclosure");
+    await page.selectOption("#motive", "leverage");
+    await page.selectOption("#response", "refer");
+    await page.selectOption("#proof-0", "A");
+    await page.selectOption("#proof-1", "A");
+    assert.match(await page.locator(".proof-error").textContent(), /only fill one proof slot/);
+    assert.ok(await action(page, "review").isDisabled());
+    await page.selectOption("#proof-1", "C");
+    assert.equal(await page.locator(".proof-error").count(), 0);
+    await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], confidence: "likely" });
+    assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    assert.match(await page.locator(".recap").textContent(), /ConfidenceLikely/);
+    assert.match(await page.locator(".dialogue").textContent(), /ISABELLA VALE.*I sold them your ceiling.*The handler paid me/s);
+    assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
+    assert.match(await page.locator(".teaser").textContent(), /Cases 1, 3–6 coming soon/);
+    await page.goBack();
+    assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    await action(page, "replay").click();
+    await action(page, "start", "replay").click();
+    assert.equal(await page.locator("h1").textContent(), "The Billion-Dollar Dinner");
+    await page.getByRole("button", { name: "Novidia case files home" }).click();
+    await page.reload();
+    await action(page, "archive").click();
+    await action(page, "restore").click();
+    assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+  });
+});
+
+test("The board doesn’t confirm the rival delivery without its authenticated receipt", async () => {
+  await play(async page => {
+    assert.match(await page.locator(".title-strip").textContent(), /A private dinner\. Public stakes/);
+    await shareDinner(page, "friendly");
+    await action(page, "collect", "E").click();
+    await inspect(page, ["A", "B", "C", "F"]);
+    await action(page, "optional", "timeline").click();
+    assert.match(await page.locator(".notice").textContent(), /H \/ Fact \/ 16:26.*Bid revision memo/s);
+    assert.equal(await page.locator("#announce").textContent(), "Source collected: bid revision memo");
+    await action(page, "advance", "verify").click();
+    await action(page, "advance", "board").click();
+    assert.equal(await page.locator('#pair-first option[value="D"]').count(), 0);
+    await action(page, "phone").click();
+    await action(page, "tab", "journal").click();
+    assert.match(await page.locator("dialog").textContent(), /Find out whether the unpublished valuation reached the rival/);
+    await action(page, "close").click();
+    for (const [first, second] of [["A", "C"], ["B", "F"], ["E", "G"]]) {
+      await page.selectOption("#pair-first", first);
+      await page.selectOption("#pair-second", second);
+      await action(page, "pair").click();
+    }
+    assert.match(await page.locator(".links").textContent(), /Access established.*Competing theory weakened.*Account tested/s);
+    await action(page, "board-followup").click();
+    assert.match(await page.locator("#board-followup").textContent(), /Why did you say billion/);
+    assert.match(await page.locator("#main").textContent(), /still missing a source for at least one link/);
+    assert.doesNotMatch(await page.locator("#main").textContent(), /deliver(?:y|ed)|rival received|rival’s intake desk/i);
+
+    await action(page, "jump", "verify").click();
+    await action(page, "verify", "security").click();
+    await action(page, "phone").click();
+    assert.match(await page.locator("dialog").textContent(), /The rival received NOV-A/);
+    await action(page, "close").click();
+    await action(page, "advance", "board").click();
+    assert.match(await page.locator("#main").textContent(), /sources to test all three links/);
+    await page.selectOption("#pair-first", "A");
+    await page.selectOption("#pair-second", "D");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /the rival received the exact deal-room copy/);
+    await page.selectOption("#pair-first", "B");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".notice").textContent(), /Lena’s research draft was NOV-B, but the rival’s receipt names NOV-A/);
+    await page.selectOption("#pair-first", "D");
+    await page.selectOption("#pair-second", "H");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".notice").textContent(), /revised its bid 15 minutes after receiving NOV-A.*doesn’t establish Isabella’s reason/);
+  });
+});
+
+test("Correct citations cannot confirm a disclosure with an incompatible method or motive", async () => {
+  for (const theory of [{ method: "guess" }, { motive: "innocent" }]) {
+    await play(async page => {
+      await shareDinner(page, "direct");
+      await inspect(page, ["A", "C"]);
+      await action(page, "advance", "verify").click();
+      await action(page, "verify", "security").click();
+      await toVerdict(page);
+      await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], response: "public", ...theory });
+      assert.equal(await page.locator("h1").textContent(), "Suspicion unproven");
+      assert.match(await page.locator("#main").textContent(), /proposed method or motive/);
+      assert.match(await page.locator(".metrics").textContent(), /62.*45.*0.*4 authenticated/s);
+      assert.match(await page.locator(".recap").textContent(), /Earn the board’s trust · Not met/);
+    });
+  }
+});
+
+test("A substantiated public finding explains how counsel authenticates the ORCHID link", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, ["A", "C"]);
+    await action(page, "advance", "verify").click();
+    await action(page, "verify", "security").click();
+    await toVerdict(page);
+    await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], response: "public", motive: "unknown" });
+    assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    assert.match(await page.locator("#main").textContent(), /Counsel independently recovers and authenticates the handler correspondence.*ORCHID/s);
+    assert.match(await page.locator("#main").textContent(), /Our ORCHID client has authorized payment/);
+    assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
+  });
+});
+
+test("A public accusation of Lena continues the story with security, reputation and trust costs", async () => {
+  await play(async page => {
+    await shareDinner(page, "skeptical");
+    assert.match(await page.locator(".transcript").textContent(), /I guessed from the wine list/);
+    await action(page, "phone").click();
+    await action(page, "tab", "journal").click();
+    assert.match(await page.locator("dialog").textContent(), /Isabella says the number was a guess based on the dessert wine/);
+    await action(page, "close").click();
+    await action(page, "jump", "briefing").click();
+    assert.match(await page.locator("#main").textContent(), /Earn the board’s trust · Locked/);
+    assert.equal(await action(page, "objective", "discretion").count(), 0);
+    await action(page, "advance", "dinner").click();
+    await inspect(page, ["B", "F"]);
+    await action(page, "advance", "verify").click();
+    assert.ok(await action(page, "verify", "security").isDisabled());
+    await toVerdict(page);
+    await finish(page, { suspect: "lena", evidence: ["B", "F"], response: "public" });
+    assert.equal(await page.locator("h1").textContent(), "The wrong conclusion");
+    assert.match(await page.locator(".metrics").textContent(), /58.*45/s);
+    assert.match(await page.locator(".trust").textContent(), /Lena Hostile \(-2\)/);
+  });
+});
+
+test("Responses fit the selected conclusion and switching clears an incompatible draft response", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, []);
+    await action(page, "advance", "verify").click();
+    await toVerdict(page);
+    await page.selectOption("#suspect", "isabella");
+    await page.selectOption("#response", "cooperate");
+    await page.selectOption("#suspect", "lena");
+    assert.deepEqual(await page.locator("#response option").evaluateAll(options => options.map(option => option.value)), ["", "refer", "contain", "public"]);
+    await page.selectOption("#response", "public");
+    await page.selectOption("#suspect", "coincidence");
+    assert.deepEqual(await page.locator("#response option").evaluateAll(options => options.map(option => option.value)), ["", "refer", "contain"]);
+    assert.equal(await page.inputValue("#response"), "");
+    await page.selectOption("#suspect", "isabella");
+    await page.selectOption("#response", "public");
+    await page.selectOption("#suspect", "defer");
+    assert.equal(await page.locator("#response").count(), 0);
+    await page.selectOption("#suspect", "isabella");
+    assert.equal(await page.inputValue("#response"), "");
+  });
+});
+
+test("Interview corroborates access and transfer; a finding without Version A is still unproven", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    assert.doesNotMatch(await page.locator(".transcript").textContent(), /compliance contact/i);
+    await action(page, "followup").click();
+    assert.match(await page.locator(".transcript").textContent(), /compliance contact/i);
+    await action(page, "ask-anika").click();
+    assert.match(await page.locator(".callout").textContent(), /Anika Rao.*identifying stamp/s);
+    await inspect(page, []);
+    await action(page, "advance", "verify").click();
+    await action(page, "verify", "interview").click();
+    assert.match(await page.locator(".notice").textContent(), /Authenticated rival receipt/);
+    assert.match(await page.locator(".notice").textContent(), /Version A.*unique ID stamped on this copy/s);
+    assert.match(await page.locator(".callout").textContent(), /Panel organizer:.*Compliance officer:.*intake log/s);
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "C");
+    await page.selectOption("#pair-second", "D");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /Neither record identifies what valuation NOV-A contained/);
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "isabella", evidence: ["C", "D"], response: "confront" });
+    assert.equal(await page.locator("h1").textContent(), "Suspicion unproven");
+    assert.match(await page.locator("#main").textContent(), /missing Version A linking NOV-A to the confidential \$47B valuation/);
+    assert.match(await page.locator(".metrics").textContent(), /62.*60/s);
+  });
+});
+
+test("Optional agenda, keyboard hints, mobile accessibility settings and a deferred verdict", async () => {
+  await play(async page => {
+    await shareDinner(page, "friendly", "discretion");
+    await action(page, "optional", "toast").click();
+    await action(page, "phone").press("Enter");
+    await action(page, "tab", "hints").press("Enter");
+    await action(page, "hint").press("Enter");
+    assert.equal(await action(page, "hint").evaluate(el => el === document.activeElement), true);
+    await page.waitForFunction(() => document.querySelector("#hint-announcement").textContent.includes("Location:"));
+    await action(page, "hint").press("Enter");
+    await action(page, "hint").press("Enter");
+    assert.equal(await page.locator("dialog li").count(), 3);
+    assert.ok(await action(page, "hint").isDisabled());
+    await page.keyboard.press("Escape");
+    await inspect(page, []);
+    await action(page, "optional", "timeline").click();
+    await action(page, "advance", "verify").click();
+    await action(page, "optional", "checkin").click();
+    assert.ok(await action(page, "optional", "counsel").isDisabled());
+    await action(page, "settings").press("Enter");
+    await page.selectOption("#scale", "150");
+    await page.check("#access");
+    await page.check("#contrast");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "150%");
+    assert.match(await page.locator(".rail-agenda").textContent(), /Unlimited/);
+    assert.equal(await page.locator("html").evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    await action(page, "optional", "counsel").click();
+    assert.match(await page.locator(".optional").filter({ hasText: "Counsel advises" }).textContent(), /NO COST/);
+    await toVerdict(page);
+    await page.selectOption("#suspect", "isabella");
+    await page.selectOption("#response", "public");
+    await page.selectOption("#proof-0", "H");
+    const selectedSource = page.locator(".source-summary");
+    assert.match(await selectedSource.textContent(), /H · Bid revision memo/);
+    assert.equal(await selectedSource.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    if (screenshots) await selectedSource.screenshot({ path: join(screenshots, "henson-proof-150-playtest.png") });
+    await finish(page, { suspect: "defer" });
+    assert.equal(await page.locator("h1").textContent(), "Verdict deferred");
+    assert.match(await page.locator("#main").textContent(), /In a later incident, a compliance reviewer authenticates the NOV-A delivery/);
+    assert.match(await page.locator(".recap").textContent(), /Keep it discreet · Met/);
+  }, { width: 390, height: 844 });
+});
+
+test("A deferred verdict acknowledges an already-authenticated delivery", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, ["A", "C"]);
+    await action(page, "advance", "verify").click();
+    await action(page, "verify", "security").click();
+    await toVerdict(page);
+    await finish(page, { suspect: "defer" });
+    assert.match(await page.locator("#main").textContent(), /keeps the authenticated NOV-A delivery receipt on file/);
+    assert.doesNotMatch(await page.locator("#main").textContent(), /in a later incident/i);
+  });
+});
+
+for (const [width, height] of [[320, 568], [667, 375], [740, 360], [844, 390]]) {
+  test(`Phone layout keeps clues and controls usable at ${width}×${height}`, async () => {
+    await play(async page => {
+      const fits = async () => {
+        const size = await page.locator("html").evaluate(el => [el.scrollWidth, el.clientWidth]);
+        assert.ok(size[0] <= size[1], `Page width ${size[0]} exceeds viewport ${size[1]}`);
+      };
+      const targets = async selector => {
+        const controls = await page.locator(selector).evaluateAll(els => els.map(el => {
+          const { width, height } = el.getBoundingClientRect();
+          return { name: el.id || el.textContent.trim(), width, height };
+        }));
+        assert.ok(controls.length, selector);
+        for (const control of controls) assert.ok(control.width >= 44 && control.height >= 44, JSON.stringify(control));
+      };
+      const visibleValue = async id => {
+        const picker = page.locator(`#${id}`).locator("..");
+        const selected = await picker.locator("select").evaluate(el => el.selectedOptions[0].textContent);
+        const display = picker.locator(".picker-value");
+        assert.equal(await display.textContent(), selected);
+        assert.ok(await display.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+      };
+      await targets(".masthead button");
+      await action(page, "settings").click();
+      await targets("dialog .close, #scale, #contrast");
+      await page.selectOption("#scale", "150");
+      await visibleValue("scale");
+      await fits();
+      await action(page, "close").click();
+      await fits();
+      const start = action(page, "start");
+      await start.evaluate(el => el.scrollIntoView({ block: "center" }));
+      const button = await start.boundingBox();
+      const stamp = await page.locator(".title-stamp").boundingBox();
+      assert.ok(stamp.y >= button.y + button.height, "The title stamp must be below the start button");
+      await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+      await action(page, "objective", "integrity").click();
+      await action(page, "advance", "dinner").click();
+      await targets('[data-action="approach"]');
+      await action(page, "phone").click();
+      await targets(".phone-tabs button");
+      await action(page, "close").click();
+      await action(page, "approach", "direct").click();
+      await inspect(page, []);
+      await fits();
+      if (width > height) assert.equal(await page.locator(".case-rail").evaluate(el => getComputedStyle(el).position), "static");
+      const hotspots = page.locator(".hotspot");
+      await targets(".hotspot");
+      const boxes = await hotspots.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+      assert.equal(boxes.length, 4);
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+      }
+      await action(page, "collect", "A").click();
+      assert.match(await page.locator(".notice").textContent(), /Term sheet · Version A/);
+      await targets(".notice button");
+      await action(page, "dismiss").click();
+      await action(page, "collect", "F").click();
+      await action(page, "dismiss").click();
+      await action(page, "advance", "verify").click();
+      await action(page, "advance", "board").click();
+      await page.selectOption("#pair-first", "F");
+      await visibleValue("pair-first");
+      await fits();
+      await action(page, "advance", "verdict").click();
+      await page.selectOption("#suspect", "isabella");
+      await page.selectOption("#method", "disclosure");
+      await page.selectOption("#motive", "leverage");
+      await page.selectOption("#proof-0", "F");
+      for (const id of ["method", "motive", "proof-0"]) await visibleValue(id);
+      await targets("#main select");
+      await fits();
+    }, { width, height });
+  });
+}
+
+test("A two-clue discovery scrolls independently at large phone text sizes", async () => {
+  await play(async page => {
+    await action(page, "start").click();
+    await action(page, "objective", "integrity").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "approach", "direct").click();
+    await inspect(page, ["C"]);
+    await action(page, "advance", "verify").click();
+    await action(page, "settings").click();
+    await page.selectOption("#scale", "150");
+    await action(page, "close").click();
+    await action(page, "verify", "security").click();
+    const content = page.locator(".notice-content");
+    const cards = content.locator(".evidence-card");
+    assert.equal(await cards.count(), 2);
+    assert.match(await cards.last().textContent(), /Term sheet · Version A/);
+    assert.ok(await content.evaluate(el => el.scrollHeight > el.clientHeight));
+    const before = await page.evaluate(() => scrollY);
+    assert.ok(await page.evaluate(() => scrollY + innerHeight < document.documentElement.scrollHeight));
+    const { x, y, width, height } = await content.boundingBox();
+    await page.mouse.move(x + width / 3, y + height / 2);
+    await page.mouse.wheel(0, 1000);
+    await page.waitForFunction(() => {
+      const el = document.querySelector(".notice-content");
+      return el.scrollHeight - el.clientHeight - el.scrollTop <= 1;
+    });
+    await page.mouse.wheel(0, 1000);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(() => scrollY), before);
+    await action(page, "dismiss").click();
+    assert.equal(await content.count(), 0);
+  }, { width: 320, height: 568 });
+});
+
+test("Settings cannot save zero-sized text, and a legacy invalid size recovers on reload", async () => {
+  await play(async page => {
+    await page.evaluate(() => localStorage.setItem("novidia-case-02-v1", JSON.stringify({ settings: { scale: 0 } })));
+    await page.reload();
+    assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "100%");
+    await action(page, "settings").click();
+    assert.equal(await page.locator('#scale option[value=""]').count(), 0);
+    assert.equal(await page.inputValue("#scale"), "100");
+    await page.selectOption("#scale", "130");
+    await page.reload();
+    assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "130%");
+  });
+});
+
+test("Picking up a clue reads it in place without scrolling away", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, []);
+    const folder = action(page, "collect", "A");
+    await folder.evaluate(el => el.scrollIntoView({ block: "center" }));
+    const scroll = await page.evaluate(() => scrollY);
+    assert.ok(scroll > 0);
+    await folder.click();
+    assert.equal(await page.evaluate(() => scrollY), scroll);
+    assert.equal(await action(page, "dismiss").evaluate(el => el === document.activeElement), true);
+    assert.match(await page.locator(".notice").textContent(), /Term sheet · Version A/);
+    await action(page, "dismiss").click();
+    assert.equal(await page.evaluate(() => scrollY), scroll);
+  }, { width: 850, height: 620 });
+});
+
+test("The evidence board is available at briefing without bypassing the investigation", async () => {
+  await play(async page => {
+    await action(page, "start").click();
+    await page.locator("nav").locator(action(page, "jump", "board")).click();
+    assert.equal(await page.locator("h1").textContent(), "Evidence board");
+    assert.match(await page.locator(".roster").textContent(), /Isabella Vale.*Dr. Lena Park/s);
+    assert.equal(await action(page, "advance", "verdict").count(), 0);
+    await page.getByRole("button", { name: "Return to investigation" }).click();
+    assert.ok(await action(page, "advance", "dinner").isDisabled());
+  });
+});
