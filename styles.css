@@ -107,9 +107,9 @@ small { color: var(--muted); }
 .dialogue blockquote { font: italic 400 clamp(1.1rem, 2vw, 1.5rem)/1.35 var(--display); }
 .transcript { border-left: 1px solid var(--line); padding-left: .75rem; color: var(--muted); }
 .transcript b { color: var(--ink); margin-right: .4em; }
-.optional { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .75rem; margin-top: .8rem; border: 1px dashed var(--line); }
+.optional { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .75rem; margin-top: .8rem; border: 1px dashed var(--line); }
 .optional p, .note { font-size: .84rem; color: var(--muted); }
-.optional button, .badge { flex-shrink: 0; }
+.badge { flex-shrink: 0; }
 .badge { color: var(--teal); font-size: .65rem; }
 .note { margin: .5rem 0; }
 .callout, .pairing, .metrics > div, .teaser { background: var(--panel); padding: .8rem; border: 1px solid var(--line); }

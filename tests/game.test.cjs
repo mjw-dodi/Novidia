@@ -89,6 +89,7 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
   await play(async page => {
     if (screenshots) await page.screenshot({ path: join(screenshots, "henson-title.png") });
     await shareDinner(page, "friendly");
+    if (screenshots) await page.screenshot({ path: join(screenshots, "henson-dinner-playtest.png") });
     await action(page, "collect", "E").click();
     await action(page, "optional", "toast").click();
     assert.equal(await page.locator("#optional-result-toast").evaluate(el => el === document.activeElement), true);
@@ -348,6 +349,7 @@ test("Optional agenda, keyboard hints, mobile accessibility settings and a defer
     const selectedSource = page.locator(".source-summary");
     assert.match(await selectedSource.textContent(), /H · Bid revision memo/);
     assert.equal(await selectedSource.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+    if (screenshots) await selectedSource.screenshot({ path: join(screenshots, "henson-proof-150-playtest.png") });
     await finish(page, { suspect: "defer" });
     assert.equal(await page.locator("h1").textContent(), "Verdict deferred");
     assert.match(await page.locator("#main").textContent(), /In a later incident, a compliance reviewer authenticates the NOV-A delivery/);
