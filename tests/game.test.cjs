@@ -68,11 +68,11 @@ async function toVerdict(page) {
   await action(page, "advance", "verdict").click();
 }
 
-async function finish(page, { suspect, evidence = [], response = "refer" }) {
+async function finish(page, { suspect, evidence = [], response = "refer", method, motive }) {
   await page.selectOption("#suspect", suspect);
   if (suspect !== "defer") {
-    await page.selectOption("#method", suspect === "isabella" ? "disclosure" : "panel");
-    await page.selectOption("#motive", suspect === "isabella" ? "leverage" : "research");
+    await page.selectOption("#method", method ?? (suspect === "isabella" ? "disclosure" : "panel"));
+    await page.selectOption("#motive", motive ?? (suspect === "isabella" ? "leverage" : "research"));
     await page.selectOption("#response", response);
     for (const [index, id] of evidence.entries()) await page.selectOption(`#proof-${index}`, id);
   }
@@ -148,6 +148,23 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
     await action(page, "pair").click();
     assert.match(await page.locator(".links").textContent(), /the rival received the exact deal-room copy/);
   });
+});
+
+test("Correct citations cannot confirm a disclosure with an incompatible method or motive", async () => {
+  for (const theory of [{ method: "guess" }, { motive: "innocent" }]) {
+    await play(async page => {
+      await shareDinner(page, "direct");
+      await inspect(page, ["A", "C"]);
+      await action(page, "advance", "verify").click();
+      await action(page, "verify", "security").click();
+      await toVerdict(page);
+      await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], response: "public", ...theory });
+      assert.equal(await page.locator("h1").textContent(), "Suspicion unproven");
+      assert.match(await page.locator("#main").textContent(), /proposed method or motive/);
+      assert.match(await page.locator(".metrics").textContent(), /62.*45.*0.*4 authenticated/s);
+      assert.match(await page.locator(".recap").textContent(), /Earn the board’s trust · Not met/);
+    });
+  }
 });
 
 test("A public accusation of Lena continues the story with security, reputation and trust costs", async () => {

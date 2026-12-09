@@ -44,7 +44,7 @@ const CaseFile = (() => {
 
   const outcomes = {
     confirmed: { title: "Disclosure confirmed", tag: "CASE CLOSED", text: "NOV-A was Isabella’s copy. Her verified portal session shows she opened it; the independent compliance record shows she delivered it to the rival. She admits she was paid for commercial intelligence." },
-    unproven: { title: "Suspicion unproven", tag: "REVIEW PENDING", text: "You named Isabella, but your citations don’t establish both access and delivery. Anika restricts deal-room access pending review. An independent audit later traces NOV-A to Isabella, after the rival has already acted on it." },
+    unproven: { title: "Suspicion unproven", tag: "REVIEW PENDING", text: "Anika restricts deal-room access pending review. An independent audit later traces NOV-A to Isabella, after the rival has already acted on it." },
     incorrect: { title: "The wrong conclusion", tag: "CONTAINMENT DELAYED", text: "The rival keeps its advantage while Novidia pursues the wrong explanation. Anika’s team contains the immediate exposure at extra cost. A later audit shows Isabella opened NOV-A and sent it herself; neither Lena’s panel nor the wine menu explains the transmission." },
     deferred: { title: "Verdict deferred", tag: "CASE UNRESOLVED", text: "You decline to make a finding. Anika preserves the file, but several witnesses stop returning calls. In a later incident a compliance reviewer authenticates the NOV-A delivery, exposing Isabella after the trail to her handler has gone cold." },
   };
@@ -118,13 +118,17 @@ const CaseFile = (() => {
     return verdict.suspect === "defer" ? "contain" : verdict.response;
   }
 
+  function disclosureTheory(verdict) {
+    return verdict.method === "disclosure" && verdict.motive === "leverage";
+  }
+
   function resolve(state) {
     const verdict = state.verdict;
     if (state.outcome || !canRenderVerdict(verdict) ||
       (verdict.suspect !== "defer" && verdict.proof.some(id => id === "E" || !state.evidence.includes(id)))) return false;
     const { suspect, proof } = verdict;
     const response = finalResponse(verdict);
-    const complete = ["A", "C", "D"].every(id => proof.includes(id));
+    const complete = disclosureTheory(verdict) && ["A", "C", "D"].every(id => proof.includes(id));
     const outcome = suspect === "defer" ? "deferred" : suspect !== "isabella" ? "incorrect" : !complete ? "unproven" : "confirmed";
     const campaign = state.campaign;
     const exposure = { confirmed: 8, unproven: -8, incorrect: -12, deferred: -6 }[outcome];
@@ -163,5 +167,5 @@ const CaseFile = (() => {
   }
 
   return { evidence, connections, approaches, suspects, methods, motives, responses, optional, outcomes, hints, sequence,
-    fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, resolve, consequence };
+    fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, resolve, consequence };
 })();
