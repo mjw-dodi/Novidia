@@ -55,7 +55,9 @@ async function shareDinner(page, approach, objective = "integrity") {
   await action(page, "start").press("Enter");
   await action(page, "objective", objective).click();
   await action(page, "advance", "dinner").click();
+  assert.equal(await action(page, "approach", approach).evaluate(el => el.getBoundingClientRect().top < innerHeight), true);
   await action(page, "approach", approach).click();
+  assert.equal(await action(page, "collect", "E").evaluate(el => el.getBoundingClientRect().top < innerHeight), true);
 }
 
 async function inspect(page, clues) {

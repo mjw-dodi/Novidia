@@ -101,19 +101,18 @@
   }
   function dinner() {
     const branch = C.approaches[state.approach];
-    return `${scenery("dinner-scene", "02 / PRIVATE INVESTOR DINNER")}
-      <section class="section">${label("20:00 SGT · MARINA BAY")}
+    return `<section class="section">${label("20:00 SGT · MARINA BAY")}
         ${heading("The dinner", "The board hasn’t seen the new valuation. Isabella leans across the table before your first course arrives.")}
         <div class="dialogue"><span class="portrait isabella" aria-hidden="true">IV</span><div>${label("ISABELLA VALE")}<blockquote>“Forty-seven billion seems a little ambitious, Henson.”</blockquote></div></div>
-        ${branch ? `<div class="transcript"><p><b>Henson Juang</b> ${branch.line}</p><p><b>Isabella Vale</b> ${C.dinnerCover} ${branch.answer}</p>
-          ${state.followup ? "<p><b>Henson Juang</b> “I won’t quote you. Who can confirm what happened?”</p><p><b>Isabella Vale</b> “Ask the panel organizer for the compliance contact. That keeps my name off the request.”</p>" : ""}</div>
-          <div class="actions">${choice("Read the menu", "collect", "E", "small", state.evidence.includes("E"))}
+        ${branch ? `<div class="actions dinner-actions">${choice("Read the menu", "collect", "E", "small", state.evidence.includes("E"))}
             ${choice("Follow up with Isabella", "followup", "", "small", state.followup)}
             ${choice("Ask Anika about distribution", "collect", "C", "small", state.evidence.includes("C"))}</div>
-          ${optional("toast")}
-          <div class="actions">${next("Search the hotel office", "office")}</div>` :
+          <div class="transcript"><p><b>Henson Juang</b> ${branch.line}</p><p><b>Isabella Vale</b> ${C.dinnerCover} ${branch.answer}</p>
+          ${state.followup ? "<p><b>Henson Juang</b> “I won’t quote you. Who can confirm what happened?”</p><p><b>Isabella Vale</b> “Ask the panel organizer for the compliance contact. That keeps my name off the request.”</p>" : ""}</div>
+          <div class="actions">${next("Search the hotel office", "office")}</div>
+          ${optional("toast")}` :
           `<h2>How do you respond?</h2><div class="choice-grid">${Object.entries(C.approaches).map(([id, { label: name, line }]) => choice(`<b>${name}</b><small>${line}</small>`, "approach", id)).join("")}</div>`}
-      </section>`;
+      </section>${scenery("dinner-scene", "02 / PRIVATE INVESTOR DINNER")}`;
   }
   function office() {
     const spots = { A: "Deal folder A", B: "Research folder B", C: "Secure terminal", F: "Venue attendance log" };
