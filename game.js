@@ -76,7 +76,7 @@
         ${state ? `<p class="saved-title">${state.evidence.length} sources collected · Last stop: ${beats[state.stage][0]} ${archive ? '· <button class="text-button" data-action="archive">Restore earlier run</button>' : ""}</p>` : ""}
       </div>
       <div class="title-stamp"><b>02</b><span>PLAYABLE CASE<br>THE BILLION-DOLLAR DINNER</span></div>
-    </div><div class="title-strip">${label("SINGAPORE / 20:00 SGT")}<span>An unpublished valuation. A very public dinner.</span><span class="build-mark">INVESTIGATION SIMULATION / 01</span></div></main>`;
+    </div><div class="title-strip">${label("SINGAPORE / 20:00 SGT")}<span>An unpublished valuation. A private dinner. Public stakes.</span><span class="build-mark">INVESTIGATION SIMULATION / 01</span></div></main>`;
   }
   function scenery(type, caption) {
     return `<div class="scene ${type}"><span class="scene-caption">${caption}</span></div>`;
@@ -277,7 +277,9 @@
         ${{
           agenda: `<h3>${remaining()} optional slots remaining</h3><p>Essential clues and both verification routes are free.</p><ul>${Object.entries(C.optional).map(([id, o]) => `<li>${o.title} · ${state.optionals.includes(id) ? "Complete" : "Not used"}</li>`).join("")}</ul>`,
           contacts: '<h3>Secure contacts</h3><p><b>Anika Rao:</b> “Keep the provenance on everything. If you need outside verification, ask through counsel.”</p><p><b>Isabella Vale:</b> Advisory investor and dinner host.</p><p><b>Dr. Lena Park:</b> Independent research and asset assessment.</p>',
-          journal: `<h3>Case 02 · ${beats[state.stage][0]}</h3><p>Find out how the unpublished valuation reached the rival bidding team.</p>${state.evidence.length ? `<div class="cards">${Object.keys(allEvidence()).map(card).join("")}</div>` : "<p>No sources collected yet.</p>"}`,
+          journal: `<h3>Case 02 · ${beats[state.stage][0]}</h3><p>${state.evidence.includes("D") ?
+            "The rival received NOV-A. Trace the copy and test what the evidence shows." :
+            "Find out whether the unpublished valuation reached the rival bidding team and, if it did, how."}</p>${state.evidence.length ? `<div class="cards">${Object.keys(allEvidence()).map(card).join("")}</div>` : "<p>No sources collected yet.</p>"}`,
           hints: `<h3>Investigator’s hints</h3>${state.hint ? `<ol>${C.hints.slice(0, state.hint).map(hint => `<li>${hint}</li>`).join("")}</ol>` : "<p>Reveal a hint when you’re stuck. Hints do not spend agenda slots.</p>"}${choice("Reveal next hint", "hint", "", "", state.hint >= C.hints.length)}`,
         }[tab]}`,
       replay: () => '<h2 id="utility-title">Replay Case 02?</h2><p>A fresh run starts from the briefing. The current run is kept as a separate checkpoint, replacing any earlier checkpoint.</p>' + choice("Start new run", "start", "replay", "primary"),

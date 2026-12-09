@@ -147,6 +147,7 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
 
 test("The board doesn’t confirm the rival delivery without its authenticated receipt", async () => {
   await play(async page => {
+    assert.match(await page.locator(".title-strip").textContent(), /A private dinner\. Public stakes/);
     await shareDinner(page, "friendly");
     await action(page, "collect", "E").click();
     await inspect(page, ["A", "B", "C", "F"]);
@@ -156,6 +157,10 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
     await action(page, "advance", "verify").click();
     await action(page, "advance", "board").click();
     assert.equal(await page.locator('#pair-first option[value="D"]').count(), 0);
+    await action(page, "phone").click();
+    await action(page, "tab", "journal").click();
+    assert.match(await page.locator("dialog").textContent(), /Find out whether the unpublished valuation reached the rival/);
+    await action(page, "close").click();
     for (const [first, second] of [["A", "C"], ["B", "F"], ["E", "G"]]) {
       await page.selectOption("#pair-first", first);
       await page.selectOption("#pair-second", second);
@@ -166,6 +171,9 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
 
     await action(page, "jump", "verify").click();
     await action(page, "verify", "security").click();
+    await action(page, "phone").click();
+    assert.match(await page.locator("dialog").textContent(), /The rival received NOV-A/);
+    await action(page, "close").click();
     await action(page, "advance", "board").click();
     await page.selectOption("#pair-first", "A");
     await page.selectOption("#pair-second", "D");
