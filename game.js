@@ -54,7 +54,9 @@
   const next = (label, value, disabled = false) => choice(`${label} <span aria-hidden="true">→</span>`, "advance", value, "primary", disabled);
   const heading = (title, text) => `<h1 tabindex="-1">${title}</h1><p class="lede">${text}</p>`;
   const label = (text) => `<span class="kicker">${text}</span>`;
-  const select = (id, caption, options, value, placeholder = "Select…") => `<label class="field">${caption}<select id="${id}">${placeholder ? `<option value="">${placeholder}</option>` : ""}${Object.entries(options).map(([key, text]) => `<option value="${key}" ${value === key ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
+  const select = (id, caption, options, value, placeholder = "Select…") => `<label class="field">${caption}<span class="picker">
+    <span class="picker-value${id.startsWith("proof-") && options[value] ? " source-summary" : ""}" aria-hidden="true">${options[value] || placeholder}</span>
+    <select id="${id}">${placeholder ? `<option value="">${placeholder}</option>` : ""}${Object.entries(options).map(([key, text]) => `<option value="${key}" ${value === key ? "selected" : ""}>${text}</option>`).join("")}</select></span></label>`;
   const card = (key) => {
     const e = C.evidence[key];
     return `<article class="evidence-card">${label(`${key} / ${e.kind} / ${e.time}`)}<h3>${e.title}</h3><p>${e.text}</p><small>Source: ${e.source}</small></article>`;
@@ -195,7 +197,7 @@
         <div class="choice-grid two">${select("method", "Proposed method", C.methods, v.method)}${select("motive", "Proposed motive", C.motives, v.motive)}</div>
         <fieldset><legend>Proof slots · Attach 2–3 different sources</legend>
           <p class="note">For a disclosure finding, cite the records that establish the confidential contents, access and delivery. The menu can explain the dinner remark, not whether a file was sent.</p>
-          <div class="proof-grid">${[0, 1, 2].map(i => `<div>${select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")}${access[v.proof[i]] ? `<p class="source-summary">${access[v.proof[i]]}</p>` : ""}</div>`).join("")}</div>
+          <div class="proof-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")).join("")}</div>
           ${duplicateProof ? '<p class="note proof-error">A source can only fill one proof slot. Choose a different source or clear the duplicate.</p>' : ""}
         </fieldset>
         <fieldset><legend>Confidence in your finding</legend>
@@ -426,6 +428,7 @@
 
   document.addEventListener("change", ({ target }) => {
     const { id, value, checked } = target;
+    if (target.matches(".picker select")) target.previousElementSibling.textContent = target.selectedOptions[0]?.textContent || "";
     if (id === "scale") settings.scale = validScale(value);
     else if (id === "access" || id === "contrast") settings[id] = checked;
     else if (id === "pair-first" || id === "pair-second") {

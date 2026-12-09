@@ -370,6 +370,77 @@ test("A deferred verdict acknowledges an already-authenticated delivery", async 
   });
 });
 
+for (const [width, height] of [[320, 568], [667, 375], [740, 360], [844, 390]]) {
+  test(`Phone layout keeps clues and controls usable at ${width}×${height}`, async () => {
+    await play(async page => {
+      const fits = async () => {
+        const size = await page.locator("html").evaluate(el => [el.scrollWidth, el.clientWidth]);
+        assert.ok(size[0] <= size[1], `Page width ${size[0]} exceeds viewport ${size[1]}`);
+      };
+      const targets = async selector => {
+        const controls = await page.locator(selector).evaluateAll(els => els.map(el => {
+          const { width, height } = el.getBoundingClientRect();
+          return { name: el.id || el.textContent.trim(), width, height };
+        }));
+        assert.ok(controls.length, selector);
+        for (const control of controls) assert.ok(control.width >= 44 && control.height >= 44, JSON.stringify(control));
+      };
+      const visibleValue = async id => {
+        const picker = page.locator(`#${id}`).locator("..");
+        const selected = await picker.locator("select").evaluate(el => el.selectedOptions[0].textContent);
+        const display = picker.locator(".picker-value");
+        assert.equal(await display.textContent(), selected);
+        assert.ok(await display.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));
+      };
+      await targets(".masthead button");
+      await action(page, "settings").click();
+      await targets("dialog .close, #scale, #contrast");
+      await page.selectOption("#scale", "150");
+      await visibleValue("scale");
+      await fits();
+      await action(page, "close").click();
+      await fits();
+      await action(page, "start").click();
+      await action(page, "objective", "integrity").click();
+      await action(page, "advance", "dinner").click();
+      await targets('[data-action="approach"]');
+      await action(page, "phone").click();
+      await targets(".phone-tabs button");
+      await action(page, "close").click();
+      await action(page, "approach", "direct").click();
+      await inspect(page, []);
+      await fits();
+      if (width > height) assert.equal(await page.locator(".case-rail").evaluate(el => getComputedStyle(el).position), "static");
+      const hotspots = page.locator(".hotspot");
+      await targets(".hotspot");
+      const boxes = await hotspots.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
+      assert.equal(boxes.length, 4);
+      for (const [i, a] of boxes.entries()) {
+        for (const b of boxes.slice(i + 1)) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+      }
+      await action(page, "collect", "A").click();
+      assert.match(await page.locator(".notice").textContent(), /Term sheet · Version A/);
+      await targets(".notice button");
+      await action(page, "dismiss").click();
+      await action(page, "collect", "F").click();
+      await action(page, "dismiss").click();
+      await action(page, "advance", "verify").click();
+      await action(page, "advance", "board").click();
+      await page.selectOption("#pair-first", "F");
+      await visibleValue("pair-first");
+      await fits();
+      await action(page, "advance", "verdict").click();
+      await page.selectOption("#suspect", "isabella");
+      await page.selectOption("#method", "disclosure");
+      await page.selectOption("#motive", "leverage");
+      await page.selectOption("#proof-0", "F");
+      for (const id of ["method", "motive", "proof-0"]) await visibleValue(id);
+      await targets("#main select");
+      await fits();
+    }, { width, height });
+  });
+}
+
 test("Settings cannot save zero-sized text, and a legacy invalid size recovers on reload", async () => {
   await play(async page => {
     await page.evaluate(() => localStorage.setItem("novidia-case-02-v1", JSON.stringify({ settings: { scale: 0 } })));
