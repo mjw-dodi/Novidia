@@ -307,6 +307,20 @@ test("Optional agenda, keyboard hints, mobile accessibility settings and a defer
     await page.selectOption("#response", "public");
     await finish(page, { suspect: "defer" });
     assert.equal(await page.locator("h1").textContent(), "Verdict deferred");
+    assert.match(await page.locator("#main").textContent(), /In a later incident, a compliance reviewer authenticates the NOV-A delivery/);
     assert.match(await page.locator(".recap").textContent(), /Keep it discreet · Met/);
   }, { width: 390, height: 844 });
+});
+
+test("A deferred verdict acknowledges an already-authenticated delivery", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await inspect(page, ["A", "C"]);
+    await action(page, "advance", "verify").click();
+    await action(page, "verify", "security").click();
+    await toVerdict(page);
+    await finish(page, { suspect: "defer" });
+    assert.match(await page.locator("#main").textContent(), /keeps the authenticated NOV-A delivery receipt on file/);
+    assert.doesNotMatch(await page.locator("#main").textContent(), /in a later incident/i);
+  });
 });

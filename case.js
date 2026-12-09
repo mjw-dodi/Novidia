@@ -54,7 +54,7 @@ const CaseFile = (() => {
     confirmed: { title: "Disclosure confirmed", tag: "CASE CLOSED", text: "NOV-A was Isabella’s copy. Her verified portal session shows she opened it; the independent compliance record shows she delivered it to the rival." },
     unproven: { title: "Suspicion unproven", tag: "REVIEW PENDING", text: "Anika restricts deal-room access pending review. An independent audit later traces NOV-A to Isabella, after the rival has already acted on it." },
     incorrect: { title: "The wrong conclusion", tag: "CONTAINMENT DELAYED", text: "The rival keeps its advantage while Novidia pursues the wrong explanation. Anika’s team contains the immediate exposure at extra cost. A later audit shows Isabella opened NOV-A and sent it herself; neither Lena’s panel nor the wine menu explains the transmission." },
-    deferred: { title: "Verdict deferred", tag: "CASE UNRESOLVED", text: "You decline to make a finding. Anika preserves the file, but several witnesses stop returning calls. In a later incident a compliance reviewer authenticates the NOV-A delivery, exposing Isabella after the trail to her handler has gone cold." },
+    deferred: { title: "Verdict deferred", tag: "CASE UNRESOLVED", text: "You decline to make a finding. Anika preserves the file, but several witnesses stop returning calls." },
   };
 
   const hints = [
@@ -172,11 +172,15 @@ const CaseFile = (() => {
 
   function consequence(state) {
     const response = finalResponse(state.verdict);
+    if (state.outcome === "deferred") {
+      return state.evidence.includes("D")
+        ? "Anika keeps the authenticated NOV-A delivery receipt on file. Despite the evidence of Isabella’s involvement, the opportunity to question her about the handler passes without a finding."
+        : "Anika keeps the file open. In a later incident, a compliance reviewer authenticates the NOV-A delivery, exposing Isabella after the trail to her handler has gone cold.";
+    }
     if (state.outcome !== "confirmed") {
       return response === "public"
         ? "You went on the record before the evidence was ready. The board issues a correction and investors demand answers."
-        : state.outcome === "deferred" ? "Anika keeps the file open, but the opportunity for a supervised agreement has passed."
-          : "Anika handles containment behind closed doors and keeps a record of the missing proof.";
+        : "Anika handles containment behind closed doors and keeps a record of the missing proof.";
     }
     return aftermath[response] + " The signature on the file ends in one word: ORCHID.";
   }
