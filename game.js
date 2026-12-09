@@ -2,6 +2,8 @@
   const C = CaseFile;
   const saveKey = "novidia-case-02-v1";
   const defaults = { scale: 100, access: false, contrast: false };
+  const scales = { 100: "100%", 115: "115%", 130: "130%", 150: "150%" };
+  const validScale = value => Object.hasOwn(scales, value) ? Number(value) : defaults.scale;
   function load() {
     try { return JSON.parse(localStorage.getItem(saveKey)) || {}; } catch { return {}; }
   }
@@ -10,6 +12,7 @@
   let state = saved.state?.version === 1 ? saved.state : null;
   let archive = saved.archive?.version === 1 ? saved.archive : null;
   let settings = { ...defaults, ...saved.settings };
+  settings.scale = validScale(settings.scale);
   let atTitle = !state || saved.atTitle === true;
   if (state && !state.runId) state.runId = newRunId();
   let notice = "";
@@ -41,7 +44,7 @@
   const next = (label, value, disabled = false) => choice(`${label} <span aria-hidden="true">→</span>`, "advance", value, "primary", disabled);
   const heading = (title, text) => `<h1 tabindex="-1">${title}</h1><p class="lede">${text}</p>`;
   const label = (text) => `<span class="kicker">${text}</span>`;
-  const select = (id, caption, options, value) => `<label class="field">${caption}<select id="${id}"><option value="">Select…</option>${Object.entries(options).map(([key, text]) => `<option value="${key}" ${value === key ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
+  const select = (id, caption, options, value, placeholder = "Select…") => `<label class="field">${caption}<select id="${id}">${placeholder ? `<option value="">${placeholder}</option>` : ""}${Object.entries(options).map(([key, text]) => `<option value="${key}" ${value === key ? "selected" : ""}>${text}</option>`).join("")}</select></label>`;
   const card = (key) => {
     const e = C.evidence[key];
     return `<article class="evidence-card">${label(`${key} / ${e.kind} / ${e.time}`)}<h3>${e.title}</h3><p>${e.text}</p><small>Source: ${e.source}</small></article>`;
@@ -268,7 +271,7 @@
   function openDialog(view) {
     const content = {
       settings: () => `<h2 id="utility-title">Settings</h2>
-        ${select("scale", "Text size", { 100: "100%", 115: "115%", 130: "130%", 150: "150%" }, String(settings.scale))}
+        ${select("scale", "Text size", scales, String(settings.scale), "")}
         <label class="check"><input id="access" type="checkbox" ${settings.access ? "checked" : ""}> Accessibility mode · unlimited optional agenda</label>
         <label class="check"><input id="contrast" type="checkbox" ${settings.contrast ? "checked" : ""}> High-contrast mode</label>
         <p class="note">Use Tab / Shift+Tab to move, Enter or Space to activate, and Escape to close a panel. The game has no timers; opening this panel never costs a slot.</p>`,
@@ -347,7 +350,7 @@
 
   document.addEventListener("change", ({ target }) => {
     const { id, value, checked } = target;
-    if (id === "scale") settings.scale = Number(value);
+    if (id === "scale") settings.scale = validScale(value);
     else if (id === "access" || id === "contrast") settings[id] = checked;
     else if (id === "pair-first" || id === "pair-second") {
       pairSelection[id === "pair-first" ? 0 : 1] = value;

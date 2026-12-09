@@ -337,3 +337,17 @@ test("A deferred verdict acknowledges an already-authenticated delivery", async 
     assert.doesNotMatch(await page.locator("#main").textContent(), /in a later incident/i);
   });
 });
+
+test("Settings cannot save zero-sized text, and a legacy invalid size recovers on reload", async () => {
+  await play(async page => {
+    await page.evaluate(() => localStorage.setItem("novidia-case-02-v1", JSON.stringify({ settings: { scale: 0 } })));
+    await page.reload();
+    assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "100%");
+    await action(page, "settings").click();
+    assert.equal(await page.locator('#scale option[value=""]').count(), 0);
+    assert.equal(await page.inputValue("#scale"), "100");
+    await page.selectOption("#scale", "130");
+    await page.reload();
+    assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "130%");
+  });
+});
