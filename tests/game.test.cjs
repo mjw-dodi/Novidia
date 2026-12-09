@@ -124,6 +124,7 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     assert.equal(await page.locator(".proof-error").count(), 0);
     await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"] });
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    assert.match(await page.locator(".dialogue").textContent(), /ISABELLA VALE.*I sold them your ceiling.*The handler paid me/s);
     assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
     assert.match(await page.locator(".teaser").textContent(), /Cases 1, 3–6 coming soon/);
     await page.goBack();

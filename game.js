@@ -184,6 +184,7 @@
       ${label(result.tag)}${heading(result.title, result.text)}
       ${state.outcome === "unproven" && !C.disclosureTheory(state.verdict) ? "<p>Your proposed method or motive did not support a deliberate disclosure to give the rival bidding leverage.</p>" : ""}
       ${state.outcome === "unproven" && missingLinks.length ? `<p>Your citations were missing ${missingLinks.join("; ")}.</p>` : ""}
+      ${state.outcome === "confirmed" ? '<div class="dialogue"><span class="portrait isabella" aria-hidden="true">IV</span><div><span class="kicker">ISABELLA VALE</span><blockquote>“I sold them your ceiling, Henson. The handler paid me more for one number than I made on your whole advisory contract.”</blockquote></div></div>' : ""}
       <p>${C.consequence(state)}</p>
       <div class="metrics"><div>${label("IP SECURITY")}<b>${progress(security, 70)}</b></div>
         <div>${label("REPUTATION")}<b>${progress(reputation, 60)}</b></div>
