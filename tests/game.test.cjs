@@ -92,8 +92,12 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
       await page.screenshot({ path: join(screenshots, "henson-office.png") });
     }
     await page.reload();
-    await action(page, "resume").click();
     assert.equal(await page.locator("h1").textContent(), "Hotel office");
+    await page.goBack();
+    await page.getByRole("heading", { name: "The dinner", exact: true }).waitFor();
+    await page.goForward();
+    await page.getByRole("heading", { name: "Hotel office", exact: true }).waitFor();
+    assert.match(await action(page, "collect", "A").textContent(), /✓/);
     await action(page, "advance", "verify").click();
     await action(page, "verify", "security").click();
     await action(page, "advance", "board").click();
@@ -122,10 +126,13 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
     assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
     assert.match(await page.locator(".teaser").textContent(), /Cases 1, 3–6 coming soon/);
+    await page.goBack();
+    assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
     await action(page, "replay").click();
     await action(page, "start", "replay").click();
     assert.equal(await page.locator("h1").textContent(), "The Billion-Dollar Dinner");
     await page.getByRole("button", { name: "Novidia case files home" }).click();
+    await page.reload();
     await action(page, "archive").click();
     await action(page, "restore").click();
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");

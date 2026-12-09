@@ -6,10 +6,12 @@
     try { return JSON.parse(localStorage.getItem(saveKey)) || {}; } catch { return {}; }
   }
   const saved = load();
+  const newRunId = () => Math.random().toString(36).slice(2);
   let state = saved.state?.version === 1 ? saved.state : null;
   let archive = saved.archive?.version === 1 ? saved.archive : null;
   let settings = { ...defaults, ...saved.settings };
-  let atTitle = true;
+  let atTitle = !state || saved.atTitle === true;
+  if (state && !state.runId) state.runId = newRunId();
   let notice = "";
   let pairSelection = ["", ""];
   let confirmVerdict = false;
@@ -47,7 +49,7 @@
 
   function save() {
     try {
-      localStorage.setItem(saveKey, JSON.stringify({ state, archive, settings }));
+      localStorage.setItem(saveKey, JSON.stringify({ state, archive, settings, atTitle }));
       saveAvailable = true;
     } catch { saveAvailable = false; }
   }
@@ -225,14 +227,37 @@
       if (target) (target.disabled ? app.querySelector("h1") : target).focus({ preventScroll: true });
     }
   }
-  function move(stage) {
+  function recordView(replace = false) {
+    const view = { novidiaView: atTitle ? "title" : state.stage, run: state?.runId };
+    if (replace) history.replaceState(view, "");
+    else if (history.state?.novidiaView !== view.novidiaView || history.state?.run !== view.run) history.pushState(view, "");
+  }
+  function showTitle(record = true) {
+    atTitle = true;
+    notice = "";
+    save();
+    if (record) recordView();
+    render("heading");
+    window.scrollTo(0, 0);
+  }
+  function move(stage, record = true) {
+    atTitle = false;
     if (C.sequence.indexOf(stage) > C.sequence.indexOf(state.unlocked)) state.unlocked = stage;
     state.stage = stage;
     notice = "";
     save();
+    if (record) recordView();
     render("heading");
     window.scrollTo(0, 0);
   }
+  window.addEventListener("popstate", ({ state: view }) => {
+    modal.close();
+    if (!state || view?.novidiaView === "title") return showTitle(false);
+    const stage = view?.novidiaView;
+    const index = C.sequence.indexOf(stage);
+    const canVisit = !state.outcome && view?.run === state.runId && index >= 0 && index <= C.sequence.indexOf(state.unlocked);
+    move(canVisit ? stage : state.stage, false);
+  });
   function updateNotice(markup, message) {
     notice = markup;
     render("notice");
@@ -272,12 +297,12 @@
     if (action === "settings" || action === "phone" || action === "replay" || action === "archive") return openDialog(action);
     if (action === "close") return modal.close();
     if (action === "tab") { tab = value; return openDialog("phone"); }
-    if (action === "title") { modal.close(); atTitle = true; notice = ""; return render("heading"); }
+    if (action === "title") { modal.close(); return showTitle(); }
     if (action === "start" || action === "resume" || action === "restore") {
       modal.close();
       if (action === "start") { if (value === "replay") archive = state; state = C.fresh(); }
       if (action === "restore") [state, archive] = [archive, state];
-      atTitle = false;
+      if (!state.runId) state.runId = newRunId();
       pairSelection = ["", ""];
       return move(state.stage);
     }
@@ -337,5 +362,6 @@
   });
 
   applySettings();
+  recordView(true);
   render();
 })();
