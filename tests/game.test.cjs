@@ -400,7 +400,12 @@ for (const [width, height] of [[320, 568], [667, 375], [740, 360], [844, 390]]) 
       await fits();
       await action(page, "close").click();
       await fits();
-      await action(page, "start").click();
+      const start = action(page, "start");
+      await start.evaluate(el => el.scrollIntoView({ block: "center" }));
+      const button = await start.boundingBox();
+      const stamp = await page.locator(".title-stamp").boundingBox();
+      assert.ok(stamp.y >= button.y + button.height, "The title stamp must be below the start button");
+      await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
       await action(page, "objective", "integrity").click();
       await action(page, "advance", "dinner").click();
       await targets('[data-action="approach"]');

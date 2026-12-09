@@ -52,7 +52,7 @@ small { color: var(--muted); }
 .title-content h1 span { color: var(--gold); }
 .subtitle { font: italic 400 clamp(1.3rem, 3.4vw, 2.15rem)/1.2 var(--display); color: var(--gold); }
 .title-copy { color: #e4dfd4; margin-top: .8rem; }
-.title-stamp { position: absolute; right: 2rem; bottom: 2rem; display: flex; align-items: center; gap: .75rem; padding: .55rem .8rem; border: 1px solid #cfb17d76; background: #12181ce8; }
+.title-stamp { position: absolute; right: 2rem; bottom: 2rem; display: flex; align-items: center; gap: .75rem; padding: .55rem .8rem; border: 1px solid #cfb17d76; background: #12181ce8; pointer-events: none; }
 .title-stamp b { font: 400 2.45rem/.95 var(--display); color: var(--gold); }
 .title-stamp span { font: .75rem/1.5 var(--mono); color: var(--ink); letter-spacing: .08em; }
 .title-strip { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.1rem; border: 1px solid var(--line); border-top: 0; background: var(--surface); padding: .75rem 1rem; font-size: .82rem; color: var(--muted); }
@@ -162,15 +162,18 @@ dialog::backdrop { background: #0c1014c9; }
 .contrast { --bg: #080909; --surface: #101010; --panel: #191919; --line: #aaa; --control-line: #ddd; --ink: #fff; --muted: #eee; --gold: #ffda82; --teal: #cfffdb; }
 @media (max-width: 780px) {
   .roster { grid-template-columns: 1fr; }
-  .title-stamp { right: 1.35rem; bottom: 1.35rem; }
+}
+@media (max-width: 900px), (max-height: 520px) {
+  .title-hero { flex-direction: column; align-items: start; justify-content: center; }
+  .title-content { width: 100%; padding-bottom: 1rem; }
+  .title-stamp { position: static; max-width: calc(100% - 2.7rem); margin: 0 1.35rem 1.35rem; align-self: flex-end; }
 }
 @media (max-width: 620px) {
   .title-shell { width: calc(100% - 1.15rem); }
-  .title-hero { background-position: 59% center; min-height: 31rem; flex-direction: column; align-items: start; justify-content: center; }
+  .title-hero { background-position: 59% center; min-height: 31rem; }
   .title-hero::before { background: linear-gradient(90deg, #10161df5 1%, #151b21d4 29%, #141a2268 69%, transparent); }
-  .title-content { width: 100%; padding: 2rem 1.45rem 1rem; }
+  .title-content { padding: 2rem 1.45rem 1rem; }
   .title-content h1 { font-size: clamp(2.6rem, 13.5vw, 6rem); }
-  .title-stamp { position: static; max-width: calc(100% - 2.7rem); margin: 0 1.35rem 1.35rem; align-self: flex-end; }
   .build-mark { display: none; }
 }
 @media (max-width: 620px), (max-height: 520px) {
