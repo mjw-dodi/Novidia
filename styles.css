@@ -59,7 +59,7 @@ small { color: var(--muted); }
 .saved-title { color: var(--muted); font-size: .79rem; margin-top: .65rem; }
 .actions { display: flex; align-items: start; flex-wrap: wrap; gap: .6rem; margin-top: 1.05rem; }
 .button { max-width: 100%; padding: .72rem .95rem; border: 1px solid var(--control-line); background: var(--panel); text-align: left; font-weight: 650; font-size: .88rem; line-height: 1.3; }
-.button:hover:not(:disabled), .selected { border-color: var(--gold); background: #383229; }
+.button:hover:not(:disabled), .selected, .button[aria-pressed="true"] { border-color: var(--gold); background: #383229; }
 .button.primary { color: #1b1916; background: var(--gold); border-color: var(--gold); }
 .button.primary:hover:not(:disabled) { color: #1b1916; background: #ffdb9f; }
 .button.primary span { margin-left: .4em; }
@@ -122,6 +122,9 @@ small { color: var(--muted); }
 .field { display: grid; align-content: start; gap: .23rem; margin: .45rem 0; font-size: .82rem; font-weight: 650; min-width: 0; }
 select { border: 1px solid #73746b; padding: .5rem; background: var(--bg); min-width: 0; width: 100%; }
 fieldset { margin: 1rem 0; border: 1px solid var(--line); min-width: 0; }
+.proof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .65rem; }
+.proof-grid > div { min-width: 0; }
+.source-summary { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
 legend { padding: 0 .4rem; color: var(--gold); }
 .evidence-card { background: var(--panel); border: 1px solid var(--line); padding: .75rem; }
 .evidence-card p { color: var(--ink); font-size: .87rem; }

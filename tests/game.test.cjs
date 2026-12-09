@@ -71,15 +71,17 @@ async function toVerdict(page) {
   await action(page, "advance", "verdict").click();
 }
 
-async function finish(page, { suspect, evidence = [], response = "refer", method, motive }) {
+async function finish(page, { suspect, evidence = [], response = "refer", method, motive, confidence }) {
   await page.selectOption("#suspect", suspect);
   if (suspect !== "defer") {
     await page.selectOption("#method", method ?? (suspect === "isabella" ? "disclosure" : "panel"));
     await page.selectOption("#motive", motive ?? (suspect === "isabella" ? "leverage" : "research"));
     await page.selectOption("#response", response);
     for (const [index, id] of evidence.entries()) await page.selectOption(`#proof-${index}`, id);
+    if (confidence) await action(page, "confidence", confidence).click();
   }
   await action(page, "review").click();
+  if (confidence) assert.match(await page.locator("dialog").textContent(), new RegExp(`Confidence: ${confidence}\\.`, "i"));
   await action(page, "submit").click();
 }
 
@@ -132,8 +134,9 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     assert.ok(await action(page, "review").isDisabled());
     await page.selectOption("#proof-1", "C");
     assert.equal(await page.locator(".proof-error").count(), 0);
-    await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"] });
+    await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], confidence: "likely" });
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    assert.match(await page.locator(".recap").textContent(), /ConfidenceLikely/);
     assert.match(await page.locator(".dialogue").textContent(), /ISABELLA VALE.*I sold them your ceiling.*The handler paid me/s);
     assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
     assert.match(await page.locator(".teaser").textContent(), /Cases 1, 3–6 coming soon/);
@@ -335,6 +338,10 @@ test("Optional agenda, keyboard hints, mobile accessibility settings and a defer
     await toVerdict(page);
     await page.selectOption("#suspect", "isabella");
     await page.selectOption("#response", "public");
+    await page.selectOption("#proof-0", "H");
+    const selectedSource = page.locator(".source-summary");
+    assert.match(await selectedSource.textContent(), /H · Bid revision memo/);
+    assert.equal(await selectedSource.evaluate(el => el.scrollWidth <= el.clientWidth), true);
     await finish(page, { suspect: "defer" });
     assert.equal(await page.locator("h1").textContent(), "Verdict deferred");
     assert.match(await page.locator("#main").textContent(), /In a later incident, a compliance reviewer authenticates the NOV-A delivery/);

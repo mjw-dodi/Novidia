@@ -40,6 +40,7 @@
     connections: ["Keep doors open", "Find room for cooperation after containment."],
   };
   const trustNames = ["Hostile", "Guarded", "Neutral", "Receptive", "Allied"];
+  const confidenceLevels = { tentative: "Tentative", likely: "Likely", confident: "Confident" };
   const choice = (label, action, value = "", style = "", disabled = false, pressed) =>
     `<button type="button" class="button ${style}" data-action="${action}" data-value="${value}" ${disabled ? "disabled" : ""} ${pressed === undefined ? "" : `aria-pressed="${pressed}"`}>${label}</button>`;
   const next = (label, value, disabled = false) => choice(`${label} <span aria-hidden="true">→</span>`, "advance", value, "primary", disabled);
@@ -181,12 +182,18 @@
       ${heading("Make your finding", "Choose your conclusion, describe your theory and cite its sources. The decision is final for this run.")}
       ${select("suspect", "Conclusion", C.suspects, v.suspect)}
       ${!v.suspect || deferring ? "" : `
+        <h2>Your theory</h2>
         <div class="choice-grid two">${select("method", "Proposed method", C.methods, v.method)}${select("motive", "Proposed motive", C.motives, v.motive)}</div>
         <fieldset><legend>Proof slots · Attach 2–3 different sources</legend>
           <p class="note">For a disclosure finding, cite the records that establish the confidential contents, access and delivery. The menu can explain the dinner remark, not whether a file was sent.</p>
-          <div class="choice-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")).join("")}</div>
+          <div class="proof-grid">${[0, 1, 2].map(i => `<div>${select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")}${access[v.proof[i]] ? `<p class="source-summary">${access[v.proof[i]]}</p>` : ""}</div>`).join("")}</div>
           ${duplicateProof ? '<p class="note proof-error">A source can only fill one proof slot. Choose a different source or clear the duplicate.</p>' : ""}
         </fieldset>
+        <fieldset><legend>Confidence in your finding</legend>
+          <p class="note">This records your judgment separately from your citations and response.</p>
+          <div class="actions">${Object.entries(confidenceLevels).map(([id, text]) => choice(text, "confidence", id, "small", false, (v.confidence || "tentative") === id)).join("")}</div>
+        </fieldset>
+        <h2>What should Novidia do?</h2>
         ${select("response", "Response", Object.fromEntries(responses.map(id => [id, C.responses[id].label])), v.response)}
         ${responses.includes(v.response) ? `<div class="callout"><b>Proposed action</b><p>${C.responses[v.response].detail}</p></div>` : ""}`}
       ${deferring ? '<div class="callout"><b>Proposed action</b><p>Restrict deal-room access while Anika keeps the file open. No finding will be issued.</p></div>' : ""}
@@ -217,7 +224,7 @@
         <dt>Verification</dt><dd>${{ security: "Anika / counsel", interview: "Panel organizer interview" }[state.route] || "Skipped"}</dd>
         <dt>Conclusion</dt><dd>${C.suspects[state.verdict.suspect]}</dd>
         ${state.verdict.suspect === "defer" ? "" : `<dt>Method / motive</dt><dd>${C.methods[state.verdict.method]} / ${C.motives[state.verdict.motive]}</dd>
-          <dt>Response</dt><dd>${C.responses[response].label}</dd><dt>Cited proof</dt><dd>${state.verdict.proof.join(" + ")}</dd>`}
+          <dt>Response</dt><dd>${C.responses[response].label}</dd><dt>Confidence</dt><dd>${confidenceLevels[state.verdict.confidence || "tentative"]}</dd><dt>Cited proof</dt><dd>${state.verdict.proof.join(" + ")}</dd>`}
         <dt>Collected sources</dt><dd>${Object.values(allEvidence()).join("; ")}</dd>
       </dl><div class="teaser">${label("TRANSMISSION INTERRUPTED")}<h2>Cases 1, 3–6 coming soon</h2><p>The dinner is over. The season isn’t.</p></div>
       <div class="actions">${choice("Return to title", "title")}${choice("Replay case →", "replay", "", "primary")}</div></section>`;
@@ -309,7 +316,7 @@
       archive: () => '<h2 id="utility-title">Restore earlier run?</h2><p>Swap your current run with the earlier checkpoint.</p>' + choice("Restore checkpoint", "restore", "", "primary"),
       review: () => `<h2 id="utility-title">Lock this verdict?</h2><p><b>${C.suspects[state.verdict.suspect]}</b></p>${state.verdict.suspect === "defer" ?
         "<p>No finding will be issued. Anika will restrict access pending review.</p>" :
-        `<p>${C.methods[state.verdict.method]} · ${C.motives[state.verdict.motive]}</p><p>Cited proof: ${state.verdict.proof.filter(Boolean).map(id => C.evidence[id].title).join("; ")}.</p><p>${C.responses[state.verdict.response].detail}</p>`}${choice("Confirm verdict", "submit", "", "primary")}`,
+        `<p>${C.methods[state.verdict.method]} · ${C.motives[state.verdict.motive]}</p><p>Confidence: ${confidenceLevels[state.verdict.confidence || "tentative"]}.</p><p>Cited proof: ${state.verdict.proof.filter(Boolean).map(id => C.evidence[id].title).join("; ")}.</p><p><b>${C.responses[state.verdict.response].label}:</b> ${C.responses[state.verdict.response].detail}</p>`}${choice("Confirm verdict", "submit", "", "primary")}`,
     };
     modal.innerHTML = `<div class="dialog-body"><button class="close" data-action="close" aria-label="Close panel">×</button>${content[view]()}</div>`;
     if (!modal.open) modal.showModal();
@@ -351,6 +358,7 @@
     if (state.outcome) return;
     if (action === "advance" || action === "jump") return move(value, true, action === "advance");
     if (action === "objective" && state.unlocked === "briefing") state.objective = value;
+    if (action === "confidence") state.verdict.confidence = value;
     if (action === "approach") C.approach(state, value);
     if (action === "followup") state.followup = true;
     if (action === "ask-anika") {
