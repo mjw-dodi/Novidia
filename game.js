@@ -150,6 +150,8 @@
   function verdict() {
     const v = state.verdict;
     const deferring = v.suspect === "defer";
+    const proof = v.proof.filter(Boolean);
+    const duplicateProof = new Set(proof).size !== proof.length;
     const access = Object.fromEntries(Object.entries(allEvidence()).filter(([id]) => id !== "E"));
     const responses = C.allowedResponses[v.suspect] || [];
     return `<section class="section">${label("DECISION / EXECUTIVE SIGN-OFF")}
@@ -160,11 +162,12 @@
         <fieldset><legend>Proof slots · Attach 2–3 different sources</legend>
           <p class="note">For a disclosure finding, cite the records that establish the confidential contents, access and delivery. The menu can explain the dinner remark, not whether a file was sent.</p>
           <div class="choice-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, access, v.proof[i] || "")).join("")}</div>
+          ${duplicateProof ? '<p class="note proof-error">A source can only fill one proof slot. Choose a different source or clear the duplicate.</p>' : ""}
         </fieldset>
         ${select("response", "Response", Object.fromEntries(responses.map(id => [id, C.responses[id].label])), v.response)}
         ${responses.includes(v.response) ? `<div class="callout"><b>Proposed action</b><p>${C.responses[v.response].detail}</p></div>` : ""}`}
       ${deferring ? '<div class="callout"><b>Proposed action</b><p>Restrict deal-room access while Anika keeps the file open. No finding will be issued.</p></div>' : ""}
-      <div class="actions">${choice("Review decision →", "review", "", "primary", !C.canRenderVerdict({ ...v, proof: v.proof.filter(Boolean) }))}</div></section>`;
+      <div class="actions">${choice("Review decision →", "review", "", "primary", !C.canRenderVerdict({ ...v, proof }))}</div></section>`;
   }
   function epilogue() {
     const result = C.outcomes[state.outcome];
@@ -323,7 +326,9 @@
         if (id === "suspect" && !C.allowedResponses[value]?.includes(state.verdict.response)) state.verdict.response = "";
       }
       save();
-      return render(id);
+      render(id);
+      if (id.startsWith("proof-")) announce.textContent = app.querySelector(".proof-error")?.textContent || "";
+      return;
     } else return;
     save();
     applySettings();

@@ -109,6 +109,15 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     await page.selectOption("#suspect", "isabella");
     assert.equal(await page.locator('#proof-0 option[value="E"]').count(), 0);
     assert.ok(await action(page, "review").isDisabled());
+    await page.selectOption("#method", "disclosure");
+    await page.selectOption("#motive", "leverage");
+    await page.selectOption("#response", "refer");
+    await page.selectOption("#proof-0", "A");
+    await page.selectOption("#proof-1", "A");
+    assert.match(await page.locator(".proof-error").textContent(), /only fill one proof slot/);
+    assert.ok(await action(page, "review").isDisabled());
+    await page.selectOption("#proof-1", "C");
+    assert.equal(await page.locator(".proof-error").count(), 0);
     await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"] });
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
     assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
