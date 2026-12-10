@@ -583,6 +583,7 @@ test("Case 04 stages the Venice investigation and authenticates the shared ORCHI
 
 test("Case 04 requires the full evidence chain and keeps containment distinct from a debrief", async () => {
   for (const { evidence, title, trust, leads } of [
+    { evidence: ["A", "B"], title: "Suspicion unproven", trust: -2, leads: 0 },
     { evidence: ["A", "B", "C"], title: "Suspicion unproven", trust: -2, leads: 0 },
     { evidence: ["A", "B", "D"], title: "Leak contained", trust: -1, leads: 1 },
   ]) {
@@ -594,6 +595,10 @@ test("Case 04 requires the full evidence chain and keeps containment distinct fr
       await action(page, "verify-broker", "anika").click();
       assert.match(await page.locator(".dialogue-stage").textContent(), /broker says Sofia sent V-04/);
       await toVerdict(page);
+      await page.selectOption("#suspect", "sofia");
+      const proofSlots = page.getByRole("group", { name: /cite all three records to prove a paid transfer/i });
+      assert.equal(await proofSlots.locator("#proof-2").evaluate(el => el.closest("label").firstChild.textContent), "Source 3");
+      assert.match(await proofSlots.textContent(), /submit with two sources, but a paid transfer finding will remain unproven/);
       await finish(page, { suspect: "sofia", method: "transfer", motive: "unknown", evidence, response: "contain" });
       assert.equal(await page.locator("h1").textContent(), title);
       if (!leads) assert.match(await page.locator(".case-main").textContent(), /Missing citations: Authenticated broker message/);

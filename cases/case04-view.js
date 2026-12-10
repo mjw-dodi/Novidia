@@ -68,9 +68,9 @@ function createView({ C, state, choice, next, heading, label, select, card, opti
       ${select("suspect", "Who leaked the destination?", C.suspects, v.suspect)}
       ${v.suspect && v.suspect !== "defer" ? `
         <div class="choice-grid two">${select("method", "How did it happen?", C.methods, v.method)}${select("motive", "Why did it happen?", C.motives, v.motive)}</div>
-        <fieldset><legend>Proof slots · Attach 2–3 different sources</legend>
-          <p class="note">A transfer finding needs records of the private destination, verified access and delivery. The jacket invitation does not establish any of these.</p>
-          <div class="proof-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, options, v.proof[i] || "")).join("")}</div>
+        <fieldset><legend>Proof slots · Cite all three records to prove a paid transfer</legend>
+          <p class="note">Cite the auction provenance record for the private destination, the shipment-access ledger for verified access, and the authenticated broker message for delivery and payment. You can submit with two sources, but a paid transfer finding will remain unproven.</p>
+          <div class="proof-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}`, options, v.proof[i] || "")).join("")}</div>
           ${new Set(proof).size !== proof.length ? '<p class="note proof-error">A source can only fill one proof slot.</p>' : ""}
         </fieldset>
         <fieldset><legend>Confidence in your finding</legend>
