@@ -755,6 +755,8 @@ test("Case 05 does not authenticate the ORCHID lead from incomplete citations", 
     await reachSummitRecords(page);
     await action(page, "verify", "counsel").click();
     await toVerdict(page);
+    await page.selectOption("#suspect", "orchid");
+    assert.equal(await page.getByLabel("Source 3 (required for a confirmed finding)").count(), 1);
     await finish(page, { suspect: "orchid", method: "transfer", motive: "broker", response: "restrict", evidence: ["B", "C"] });
     assert.equal(await page.locator("h1").textContent(), "The account is not proven");
     assert.match(await page.locator(".section").textContent(), /Missing citations: Authenticated transfer record/);

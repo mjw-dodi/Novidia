@@ -89,7 +89,7 @@ function createView({ C, state, choice, next, heading, label, select, card, opti
         <div class="choice-grid two">${select("method", "How did the leak happen?", C.methods, v.method)}${select("motive", "Why did it happen?", C.motives, v.motive)}</div>
         <fieldset><legend>Proof slots · Attach 2–3 different sources</legend>
           <p class="note">For an account finding, show who had authorization, which copy leaked and who transferred it.</p>
-          <div class="proof-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (optional)" : ""}`, sources, v.proof[i] || "")).join("")}</div>
+          <div class="proof-grid">${[0, 1, 2].map(i => select(`proof-${i}`, `Source ${i + 1}${i === 2 ? " (required for a confirmed finding)" : ""}`, sources, v.proof[i] || "")).join("")}</div>
           ${new Set(proof).size !== proof.length ? '<p class="note proof-error">A source can only fill one proof slot.</p>' : ""}
         </fieldset>
         <fieldset><legend>Confidence in your finding</legend><div class="actions">${Object.entries(confidenceLevels).map(([id, name]) =>
