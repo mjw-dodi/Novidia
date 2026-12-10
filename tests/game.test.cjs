@@ -742,11 +742,15 @@ test("Case 05 stages the summit dialogue and carries a verified Strategy lead fo
     assert.deepEqual(await firstResult(), completed);
     await page.getByRole("button", { name: "Return to title", exact: true }).click();
     assert.match(await page.locator(".title-strip").textContent(), /GENEVA.*A restricted memo/);
+    const background = () => page.locator(".title-hero").evaluate(el => getComputedStyle(el).backgroundImage);
+    assert.match(await background(), /cases\/case05-geneva\.svg/);
     await action(page, "campaign").click();
     await action(page, "open-case", "02").click();
     await page.getByRole("heading", { level: 1, name: "The Billion-Dollar Dinner", exact: true }).waitFor();
     const start = await page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-02-v1")).state.campaignStart);
     assert.deepEqual(start.orchid, completed.orchid);
+    await page.getByRole("button", { name: "Novidia case files home" }).click();
+    assert.match(await background(), /\/skyline\.svg/);
   });
 });
 

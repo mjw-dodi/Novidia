@@ -45,6 +45,7 @@ small { color: var(--muted); }
 }
 .title-shell, .case-shell { width: min(100% - 2rem, 74rem); margin: clamp(1rem, 4vh, 3rem) auto; }
 .title-hero { position: relative; isolation: isolate; display: flex; align-items: center; min-height: clamp(30rem, 70vh, 40rem); border: 1px solid #625a4c; background: #1c222a url(skyline.svg) center / cover no-repeat; overflow: hidden; }
+.title-hero[data-case="05"] { background-image: url(cases/case05-geneva.svg); }
 .title-hero::before { position: absolute; inset: 0; z-index: -1; content: ""; background: linear-gradient(90deg, #10161df5 1%, #151b21db 24%, #141a2270 49%, transparent 69%); }
 .title-hero::after { position: absolute; inset: .8rem; z-index: -1; content: ""; border: 1px solid #ddbd8640; pointer-events: none; }
 .title-content { padding: clamp(1.6rem, 5vw, 4rem); width: 63%; }

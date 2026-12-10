@@ -93,7 +93,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
     const [stripLocation, stripCopy] = C.titleStrip || (caseId === "02"
       ? ["SINGAPORE / 20:00 SGT", "An unpublished valuation. A private dinner. Public stakes."]
       : [C.location, cases.get(caseId).title]);
-    return `<main id="main" class="title-shell"><div class="title-hero">
+    return `<main id="main" class="title-shell"><div class="title-hero" data-case="${caseId}">
       <div class="title-content">${label("NOVIdIA CASE FILES".toUpperCase() + " / SEASON 01")}
         <h1 tabindex="-1">Henson<br>Juang<span>.</span></h1>
         <p class="subtitle">The Spy Who GPU’d Me</p>
