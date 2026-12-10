@@ -131,6 +131,7 @@ small { color: var(--muted); }
 .callout { margin: .85rem 0; }
 .callout p { color: var(--muted); }
 .notice { position: fixed; z-index: 1; inset: min(4rem, 25vh) .65rem auto auto; width: min(30rem, calc(100% - 1.3rem)); border: 1px solid var(--line); background: #283931; box-shadow: 0 .3rem 1rem #0008; }
+.case-main[data-case="05"] .notice { position: relative; inset: auto; width: auto; margin: .85rem clamp(.95rem, 3.25vw, 2.35rem) 0; }
 .notice-content { max-height: 45vh; overflow-y: auto; overscroll-behavior-y: contain; padding: .65rem max(3rem, 61px) .65rem .85rem; }
 .notice-content:focus-visible { outline-offset: -2px; }
 .notice .evidence-card + .evidence-card { margin-top: .6rem; }

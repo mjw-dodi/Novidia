@@ -714,6 +714,9 @@ test("Case 05 stages the summit dialogue and carries a verified Strategy lead fo
     await action(page, "advance", "verify").click();
     await action(page, "verify", "liaison").click();
     assert.match(await page.locator(".notice").textContent(), /Validated liaison authorization.*Authenticated transfer record/s);
+    const notice = await page.locator(".notice").boundingBox();
+    const dialogue = await page.locator(".dialogue-stage").boundingBox();
+    assert.ok(notice.y + notice.height <= dialogue.y, "Verification notice must sit above Clara’s dialogue");
     await action(page, "advance", "board").click();
     await page.selectOption("#pair-first", "D");
     await page.selectOption("#pair-second", "C");

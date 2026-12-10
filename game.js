@@ -153,7 +153,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
             <small>Bonus actions only · required clues are free</small>
             <small>${saveAvailable ? "Progress autosaves" : "Save unavailable in this browser"}</small></div>
         </aside>
-        <main id="main" class="case-main"><div class="case-banner">${label(C.beats[state.stage][1])}${label(`CASE ${caseId} / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
+        <main id="main" class="case-main" data-case="${caseId}"><div class="case-banner">${label(C.beats[state.stage][1])}${label(`CASE ${caseId} / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
           ${notice ? `<section class="notice" aria-label="Latest update"><button type="button" data-action="dismiss" aria-label="Dismiss update">×</button><div class="notice-content" tabindex="0" role="region" aria-label="Update details">${notice}</div></section>` : ""}
           ${caseView().renderBeat[state.stage]()}</main></div>`;
     if (focus === "heading" || focus === "heading-still") app.querySelector("h1").focus({ preventScroll: focus === "heading-still" });
