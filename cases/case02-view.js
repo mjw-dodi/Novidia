@@ -169,7 +169,7 @@ function createView({ C, state, choice, next, heading, label, select, card, opti
         ${state.verdict.suspect === "defer" ? "" : `<dt>Method / motive</dt><dd>${C.methods[state.verdict.method]} / ${C.motives[state.verdict.motive]}</dd>
           <dt>Response</dt><dd>${C.responses[response].label}</dd><dt>Confidence</dt><dd>${confidenceLevels[state.verdict.confidence || "tentative"]}</dd><dt>Cited proof</dt><dd>${state.verdict.proof.join(" + ")}</dd>`}
         <dt>Collected sources</dt><dd>${Object.values(allEvidence()).join("; ")}</dd>
-      </dl><div class="teaser">${label("TRANSMISSION INTERRUPTED")}<h2>More cases in the campaign</h2><p>The dinner is over. The season isn’t.</p></div>
+      </dl><div class="teaser">${label("TRANSMISSION INTERRUPTED")}<h2>The season continues</h2><p>The dinner is over. Open Case files for the other investigations.</p></div>
       <div class="actions">${choice("Return to title", "title")}${choice("Case files", "campaign")}${choice("Replay case →", "replay", "", "primary")}</div></section>`;
   }
 

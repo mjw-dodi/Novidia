@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { execFile } = require("node:child_process");
+const { execFile, execFileSync } = require("node:child_process");
 const { createServer } = require("node:net");
 const { join } = require("node:path");
 const { before, after, test } = require("node:test");
@@ -37,12 +37,17 @@ function action(page, name, value) {
   return page.locator(`button[data-action="${name}"]${value === undefined ? "" : `[data-value="${value}"]`}`);
 }
 
-async function play(run, viewport) {
+async function play(run, viewport, activeCase = "02") {
   const page = await browser.newPage({ viewport: viewport || { width: 1440, height: 980 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.setDefaultTimeout(5000);
   try {
+    if (activeCase) await page.addInitScript(id => {
+      if (!localStorage.getItem("novidia-campaign-v1")) {
+        localStorage.setItem("novidia-campaign-v1", JSON.stringify({ activeCase: id }));
+      }
+    }, activeCase);
     await page.goto(url);
     await run(page);
     assert.deepEqual(errors, []);
@@ -143,10 +148,10 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     assert.equal(await page.locator(".proof-error").count(), 0);
     await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], confidence: "likely" });
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
-    assert.equal(await page.locator(".teaser h2").textContent(), "More cases in the campaign");
     assert.match(await page.locator(".recap").textContent(), /ConfidenceLikely/);
     assert.match(await page.locator(".dialogue-stage").textContent(), /Isabella Vale.*I sold them your ceiling.*The handler paid me/s);
     assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
+    assert.match(await page.locator(".teaser").textContent(), /The season continues/);
     await page.goBack();
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
     await action(page, "replay").click();
@@ -502,6 +507,8 @@ test("Settings cannot save zero-sized text, and a legacy invalid size recovers o
 });
 
 test("Campaign lists all six cases and restores the selected case’s progress", async () => {
+  const { cases } = await import("../cases/registry.js");
+  const playable = [...cases.values()].filter(entry => entry.load).length;
   await play(async page => {
     await action(page, "campaign").click();
     const files = page.locator(".campaign-cases li");
@@ -509,8 +516,9 @@ test("Campaign lists all six cases and restores the selected case’s progress",
       "The Woman in the Leather Jacket", "The Billion-Dollar Dinner", "The Professor’s Paradox",
       "The Woman Who Knew Too Much", "The Summit of Secrets", "The Final Keynote",
     ]);
-    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), 3);
-    assert.deepEqual(await action(page, "open-case").evaluateAll(buttons => buttons.map(button => button.dataset.value)), ["02", "04", "05"]);
+    for (const id of ["01", "02", "03", "04", "05"]) assert.equal(await action(page, "open-case", id).count(), 1);
+    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), cases.size - playable);
+    assert.equal(await action(page, "open-case").count(), playable);
     await action(page, "open-case", "02").click();
     await action(page, "objective", "connections").click();
     await action(page, "campaign").click();
@@ -615,14 +623,15 @@ test("Reopening the active case keeps progress when browser storage is blocked",
       Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Storage blocked", "SecurityError"); } });
     });
     await page.reload();
-    await action(page, "start").click();
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
     await action(page, "objective", "connections").click();
     await action(page, "advance", "dinner").click();
     await action(page, "campaign").click();
     await action(page, "open-case", "02").click();
     assert.equal(await page.locator("h1").textContent(), "The dinner");
     assert.match(await page.locator(".rail-agenda").textContent(), /Save unavailable/);
-  });
+  }, undefined, null);
 });
 
 test("A legacy Case 02 save resumes its active beat", async () => {
@@ -638,7 +647,7 @@ test("A legacy Case 02 save resumes its active beat", async () => {
     await page.getByRole("heading", { name: "Hotel office", exact: true }).waitFor();
     assert.match(await action(page, "collect", "A").textContent(), /✓/);
     assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "130%");
-  });
+  }, undefined, null);
 });
 
 test("Dialogue advances by click, Enter, or Space and keeps a readable log if audio is missing", async () => {
@@ -883,4 +892,231 @@ test("Case 05 penalizes publicly accusing Clara even when she knew the memo", as
     assert.equal(campaign.trust.Clara, -2);
     assert.deepEqual(campaign.orchid, []);
   }, { width: 390, height: 844 });
+});
+
+async function openZurich(page, objective = "credit") {
+  await action(page, "campaign").click();
+  await action(page, "open-case", "03").click();
+  await action(page, "objective", objective).click();
+  await action(page, "advance", "reception").click();
+}
+
+async function readZurichSave(page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-03-v1")).state);
+}
+
+async function inspectZurich(page, clues) {
+  await action(page, "advance", "institute").click();
+  for (const id of clues) await action(page, "collect", id).click();
+}
+
+test("Zurich portraits and voice cues lead to an independently verified credit correction", async () => {
+  await play(async page => {
+    await page.addInitScript(() => {
+      window.voices = [];
+      window.Audio = class {
+        constructor(path) { this.path = path; }
+        pause() {}
+        play() {
+          window.voices.push(this.path);
+          return Promise.reject(new DOMException("Missing clip", "NotSupportedError"));
+        }
+      };
+    });
+    await page.reload();
+    await openZurich(page);
+    assert.equal(await page.locator(".dialogue-stage b").textContent(), "Clara Weiss");
+    assert.equal(await page.locator(".character-art use").getAttribute("href"), "cases/case03-portraits.svg#clara");
+    await action(page, "dialogue-next", "reception").press("Enter");
+    assert.equal(await page.locator(".dialogue-stage b").textContent(), "Dr. Lena Park");
+    assert.equal(await page.locator(".character-art use").getAttribute("href"), "cases/case03-portraits.svg#lena");
+    assert.deepEqual(await page.evaluate(() => voices.slice(-2)), [
+      "audio/case03/reception-introduction.mp3", "audio/case03/reception-result.mp3",
+    ]);
+    await action(page, "approach", "respectful").click();
+    await action(page, "dialogue-skip", "reception-respectful").click();
+    await page.getByText("Dialogue log", { exact: true }).click();
+    assert.match(await page.locator(".dialogue-log ol").textContent(), /Clara Weiss.*Novidia’s research director.*mistakes included/s);
+    await action(page, "optional", "invitation").click();
+    await inspectZurich(page, ["A", "C"]);
+    await action(page, "optional", "consent").click();
+    await action(page, "optional", "audit").click();
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "C");
+    await page.selectOption("#pair-second", "E");
+    await action(page, "pair").click();
+    await action(page, "briefing-followup").click();
+    await action(page, "dialogue-next", "board-invitation").click();
+    assert.match(await page.locator(".dialogue-stage").textContent(), /Clara Weiss.*ground rules/s);
+    await action(page, "advance", "verify").click();
+    assert.ok(await action(page, "optional", "counsel").isDisabled());
+    await action(page, "verify", "university").click();
+    assert.match(await page.locator(".notice").textContent(), /Corroborating university archive/);
+    assert.equal(await page.locator(".character-art use").getAttribute("href"), "cases/case03-portraits.svg#eva");
+    await page.reload();
+    assert.match(await page.locator(".notice").textContent(), /Back on the case.*authenticate the dates/s);
+    await action(page, "jump", "board").filter({ hasText: "Return to the evidence board" }).click();
+    await page.selectOption("#pair-first", "D");
+    await page.selectOption("#pair-second", "C");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /before Novidia’s first run|before Novidia's first run/);
+    await action(page, "advance", "verify").click();
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "independent", method: "public", evidence: ["A", "C", "D"], response: "credit", confidence: "confident" });
+    assert.equal(await page.locator("h1").textContent(), "Independent research confirmed");
+    assert.match(await page.locator(".dialogue-stage").textContent(), /ORCHID document.*revision/s);
+    const { outcome, campaign } = await readZurichSave(page);
+    assert.equal(outcome, "confirmed");
+    assert.equal(campaign.reputation, 68);
+    assert.equal(campaign.trust.Lena, 2);
+    assert.deepEqual(campaign.orchid, []);
+  });
+});
+
+for (const [response, reputation, consequence] of [
+  ["collaborate", 65, /Lena agrees to discuss a joint replication/],
+  ["bury", 52, /Researchers lose confidence/],
+]) {
+  test(`Zurich can substantiate the notebook route and choose to ${response}`, async () => {
+    await play(async page => {
+      await openZurich(page, "collaborate");
+      await action(page, "approach", "direct").click();
+      await inspectZurich(page, ["B", "C"]);
+      await action(page, "advance", "board").click();
+      await action(page, "advance", "verify").click();
+      await action(page, "verify", "security").click();
+      assert.equal(await page.locator(".dialogue-stage b").textContent(), "Anika Rao");
+      await action(page, "advance", "verdict").click();
+      await finish(page, { suspect: "independent", method: "public", evidence: ["B", "C", "D"], response });
+      assert.equal(await page.locator("h1").textContent(), "Independent research confirmed");
+      assert.match(await page.locator("#main").textContent(), consequence);
+      assert.equal((await readZurichSave(page)).campaign.reputation, reputation);
+    });
+  });
+}
+
+for (const [verdict, title, reputation] of [
+  [{ suspect: "independent", method: "public", evidence: ["A", "C"], response: "credit" }, "Finding not substantiated", 60],
+  [{ suspect: "lena", method: "copied", motive: "state", evidence: ["A", "C"], response: "public" }, "The wrong conclusion", 45],
+  [{ suspect: "defer" }, "Verdict deferred", 60],
+]) {
+  test(`Zurich distinguishes ${title.toLowerCase()} from a supported finding`, async () => {
+    await play(async page => {
+      await openZurich(page);
+      await action(page, "approach", "direct").click();
+      await inspectZurich(page, ["A", "C"]);
+      await action(page, "advance", "board").click();
+      await action(page, "advance", "verify").click();
+      await action(page, "advance", "verdict").click();
+      await finish(page, verdict);
+      assert.equal(await page.locator("h1").textContent(), title);
+      const { campaign } = await readZurichSave(page);
+      assert.equal(campaign.reputation, reputation);
+      if (verdict.suspect === "lena") assert.equal(campaign.trust.Lena, -2);
+      assert.match(await page.locator("#main").textContent(), /does not identify a sender/);
+    });
+  });
+}
+
+async function investigateCaption(page, route) {
+  if (await action(page, "start", "").isVisible()) await action(page, "start", "").click();
+  await action(page, "objective", "candor").click();
+  await action(page, "advance", "afterparty").click();
+  await action(page, "approach", "private").click();
+  await action(page, "dialogue-next", "maya-private").click();
+  assert.match(await page.locator(".dialogue-stage").textContent(), /Maya Voss.*sponsor’s captions/s);
+  assert.equal(await page.locator(".character-art use").getAttribute("href"), "cases/case01-portraits.svg#maya");
+  if (screenshots && route === "sponsor") await page.screenshot({ path: join(screenshots, "case01-maya.png"), fullPage: true });
+  await action(page, "collect", "C").click();
+  await action(page, "collect", "E").click();
+  await action(page, "advance", "rehearsal").click();
+  if (route === "sponsor") {
+    await action(page, "collect", "A").click();
+    await action(page, "collect", "B").click();
+  }
+  await action(page, "advance", "board").click();
+  if (route === "sponsor") {
+    await page.selectOption("#pair-first", "C");
+    await page.selectOption("#pair-second", "B");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /public twelve minutes before Maya’s request/);
+  }
+  await action(page, "advance", "verify").click();
+  await action(page, "verify", route).click();
+  assert.match(await page.locator(".notice").textContent(), /Design-room access log/);
+  await action(page, "advance", "verdict").click();
+}
+
+async function captionFinding(page, { response, source, proof }) {
+  await page.selectOption("#suspect", "exposure");
+  await page.selectOption("#method", "captions");
+  await page.selectOption("#motive", "accident");
+  await page.selectOption("#response", response);
+  for (const [index, id] of proof.entries()) await page.selectOption(`#proof-${index}`, id);
+  assert.ok(await action(page, "review").isDisabled());
+  await action(page, "source-choice", source).click();
+}
+
+test("Case 01 proves accidental caption exposure, protects Maya and carries consequences into Case 02", async () => {
+  await play(async page => {
+    assert.match(await page.locator(".title-strip").textContent(), /SAN FRANCISCO.*unreleased codename/);
+    if (screenshots) await page.screenshot({ path: join(screenshots, "case01-title.png") });
+    await investigateCaption(page, "sponsor");
+    await captionFinding(page, { response: "acknowledge", source: "protect", proof: ["B", "C", "D"] });
+    if (screenshots) await page.screenshot({ path: join(screenshots, "case01-verdict.png"), fullPage: true });
+    await page.reload();
+    await page.locator(".recap-title").waitFor();
+    assert.equal(await page.inputValue("#proof-2"), "D");
+    assert.equal(await action(page, "source-choice", "protect").getAttribute("aria-pressed"), "true");
+    await action(page, "review").click();
+    assert.match(await page.locator("dialog").textContent(), /Acknowledge the leak publicly/);
+    await action(page, "submit").click();
+    assert.equal(await page.locator("h1").textContent(), "Caption leak confirmed");
+    assert.match(await page.locator(".dialogue-stage").textContent(), /no evidence she stole a design/);
+    assert.match(await page.locator(".metrics").textContent(), /78 \/ 100.*68 \/ 100.*\+1/s);
+    assert.match(await page.locator(".teaser").textContent(), /UNVERIFIED.*ORCHID.*Authenticated campaign links: 0/s);
+    await action(page, "replay").click();
+    await action(page, "start", "replay").click();
+    assert.equal(await page.locator("h1").textContent(), "The Woman in the Leather Jacket");
+    await action(page, "title").click();
+    await action(page, "archive").click();
+    await action(page, "restore").click();
+    assert.equal(await page.locator("h1").textContent(), "Caption leak confirmed");
+    await action(page, "campaign").first().click();
+    await action(page, "open-case", "02").click();
+    await page.getByRole("heading", { name: "The Billion-Dollar Dinner", exact: true, level: 1 }).waitFor();
+    assert.match(await page.locator("#main").textContent(), /security is 78\/100 and its reputation is 68\/100/);
+  }, undefined, null);
+});
+
+test("Case 01 distinguishes a quiet correction from a finding without the access log", async () => {
+  await play(async page => {
+    await investigateCaption(page, "security");
+    await captionFinding(page, { response: "quiet", source: "demand", proof: ["B", "C", "E"] });
+    await action(page, "review").click();
+    await action(page, "submit").click();
+    assert.equal(await page.locator("h1").textContent(), "Finding not supported");
+    assert.match(await page.locator(".metrics").textContent(), /66 \/ 100.*60 \/ 100.*-1/s);
+    await action(page, "replay").click();
+    await action(page, "start", "replay").click();
+    await investigateCaption(page, "security");
+    await captionFinding(page, { response: "quiet", source: "demand", proof: ["B", "C", "D"] });
+    await action(page, "review").click();
+    await action(page, "submit").click();
+    assert.equal(await page.locator("h1").textContent(), "Caption leak confirmed");
+    assert.match(await page.locator("#main").textContent(), /Tess removes the preview.*Maya refuses to name a source/s);
+    assert.match(await page.locator(".metrics").textContent(), /78 \/ 100.*60 \/ 100.*-1/s);
+    await action(page, "campaign").first().click();
+    assert.match(await page.locator(".campaign-screen").textContent(), /IP security: 66\/100 · Reputation: 60\/100 · ORCHID leads: 0\/4/);
+  }, undefined, null);
+});
+
+test("The voice manifest includes stable Case 01 lines and clip paths for every scene", () => {
+  const manifest = JSON.parse(execFileSync(process.execPath, [join(__dirname, "../scripts/voice-manifest.mjs")], { encoding: "utf8" }));
+  const lines = manifest.filter(line => line.case === "01");
+  assert.deepEqual(new Set(lines.map(line => line.speaker)), new Set(["Anika Rao", "Henson Juang", "Maya Voss", "Tess Morgan", "Robin Chen · Sponsor producer"]));
+  assert.ok(lines.some(line => line.id === "afterparty-question" && line.text.includes("LANTERN")));
+  assert.ok(lines.some(line => line.id === "supported-orchid" && line.text.includes("ORCHID")));
+  assert.equal(new Set(lines.map(line => line.id)).size, lines.length);
+  for (const line of lines) assert.equal(line.audio, `audio/case01/${line.id}.mp3`);
 });
