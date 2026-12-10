@@ -516,7 +516,7 @@ test("Campaign lists all six cases and restores the selected case’s progress",
       "The Woman in the Leather Jacket", "The Billion-Dollar Dinner", "The Professor’s Paradox",
       "The Woman Who Knew Too Much", "The Summit of Secrets", "The Final Keynote",
     ]);
-    for (const id of ["01", "02", "03", "04", "05"]) assert.equal(await action(page, "open-case", id).count(), 1);
+    for (const id of ["01", "02", "03", "04", "05", "06"]) assert.equal(await action(page, "open-case", id).count(), 1);
     assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), cases.size - playable);
     assert.equal(await action(page, "open-case").count(), playable);
     await action(page, "open-case", "02").click();
@@ -766,6 +766,142 @@ test("The evidence board is available at briefing without bypassing the investig
     assert.equal(await action(page, "advance", "verdict").count(), 0);
     await page.getByRole("button", { name: "Return to investigation" }).click();
     assert.ok(await action(page, "advance", "dinner").isDisabled());
+  });
+});
+
+async function openFinalKeynote(page, objective = "protect") {
+  await action(page, "campaign").click();
+  await action(page, "open-case", "06").click();
+  await page.getByRole("heading", { level: 1, name: "The Final Keynote" }).waitFor();
+  await action(page, "objective", objective).click();
+}
+
+async function investigateFinalKeynote(page, { approval = "A", interview = "private" } = {}) {
+  await action(page, "collect", "H").click();
+  await action(page, "advance", "rehearsal").click();
+  await action(page, "interview", interview).click();
+  await action(page, "collect", "B").click();
+  await action(page, "optional", "rehearsal").click();
+  await action(page, "advance", "command").click();
+  for (const id of [approval, "C", "D", "E"]) await action(page, "collect", id).click();
+  await action(page, "advance", "board").click();
+}
+
+test("The Final Keynote stages portraits and dialogue and corroborates the Tess red herring", async () => {
+  await play(async page => {
+    await page.evaluate(() => localStorage.setItem("novidia-campaign-v1", JSON.stringify({
+      completed: {
+        "02": { security: 0, reputation: 0, trust: {}, orchid: ["Intermediary · Verified handler records"] },
+        "03": { security: 0, reputation: 0, trust: {}, orchid: ["Benchmark · Verified revision leak"] },
+        "05": { security: 0, reputation: 0, trust: {}, orchid: ["Service account · Verified Geneva approval"] },
+      },
+    })));
+    await page.reload();
+    await openFinalKeynote(page);
+    const stage = page.locator(".dialogue-stage");
+    assert.equal(await stage.locator("use").getAttribute("href"), "cases/case06-portraits.svg#anika");
+    assert.match(await stage.textContent(), /ORCHID.*publish the whole thing/s);
+    if (screenshots) await page.screenshot({ path: join(screenshots, "case06-briefing.png") });
+    await action(page, "dialogue-next", "briefing").press("Enter");
+    assert.equal(await stage.locator("use").getAttribute("href"), "cases/case06-portraits.svg#henson");
+    await page.reload();
+    assert.match(await stage.textContent(), /Henson Juang.*hologram/s);
+
+    await investigateFinalKeynote(page);
+    await page.selectOption("#pair-first", "G");
+    await page.selectOption("#pair-second", "B");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /a rehearsal video was removed, not a design file/);
+    await page.selectOption("#pair-first", "C");
+    await page.selectOption("#pair-second", "D");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /independent acknowledgment confirms/);
+    await action(page, "phone").click();
+    await action(page, "tab", "journal").click();
+    assert.match(await page.locator("dialog").textContent(), /Broker payment ledger/);
+    await action(page, "close").click();
+
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "adrian", method: "export", motive: "licensing", response: "expose", evidence: ["A", "C", "D"] });
+    assert.equal(await page.locator("h1").textContent(), "The Golden Parachute");
+    assert.match(await page.locator(".lede").textContent(), /ORCHID partially contained/);
+    assert.match(await page.locator(".metrics").textContent(), /AUTHENTICATED ORCHID TRAIL3 \/ 4/);
+    assert.match(await page.locator("main").textContent(), /public-only keynote went ahead/);
+    assert.match(await page.locator(".trust").textContent(), /Tess Receptive/);
+  });
+});
+
+test("Independent escrow and earlier authenticated leads can dismantle ORCHID without paying out on replay", async () => {
+  await play(async page => {
+    const earlier = [
+      "Intermediary · Isabella’s handler correspondence (verified by Novidia counsel)",
+      "Broker payment · Venice ledger (verified by outside counsel)",
+      "Service account · Geneva approval (verified by Anika)",
+    ];
+    await page.evaluate(leads => localStorage.setItem("novidia-campaign-v1", JSON.stringify({
+      completed: Object.fromEntries(["02", "04", "05"].map((id, i) =>
+        [id, { security: -3, reputation: 0, trust: {}, orchid: [leads[i]] }])),
+    })), earlier);
+    await page.reload();
+    await openFinalKeynote(page, "cooperate");
+    await investigateFinalKeynote(page, { approval: "F", interview: "formal" });
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "adrian", method: "export", motive: "licensing", response: "cooperate", evidence: ["F", "C", "D"], confidence: "confident" });
+    assert.equal(await page.locator("h1").textContent(), "The King of Chips");
+    assert.match(await page.locator("main").textContent(), /ORCHID dismantled.*without promising immunity/s);
+    if (screenshots) await page.screenshot({ path: join(screenshots, "case06-dismantled.png") });
+
+    const savedCase = () => page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-06-v1")));
+    const completion = () => page.evaluate(() => JSON.parse(localStorage.getItem("novidia-campaign-v1")).completed["06"]);
+    const { state } = await savedCase();
+    assert.deepEqual(state.campaign.orchid.slice(0, 3), earlier);
+    assert.equal(state.campaign.security, 73);
+    const first = await completion();
+    assert.deepEqual(first.orchid, [state.campaign.orchid[3]]);
+    assert.match(first.orchid[0], /^Executive approval.*verified/);
+
+    await action(page, "replay").click();
+    await action(page, "start", "replay").click();
+    await action(page, "objective", "protect").click();
+    await action(page, "advance", "rehearsal").click();
+    await action(page, "advance", "command").click();
+    await action(page, "advance", "board").click();
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "defer" });
+    assert.equal(await page.locator("h1").textContent(), "The Spy Who Got Away");
+    assert.deepEqual(await completion(), first);
+    const { state: replay, archive } = await savedCase();
+    assert.deepEqual(replay.campaign.orchid, earlier);
+    assert.equal(archive.outcome, "dismantled");
+  });
+});
+
+test("A correct name without the intermediary receipt leaves ORCHID active", async () => {
+  await play(async page => {
+    await openFinalKeynote(page);
+    await investigateFinalKeynote(page);
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "adrian", method: "export", motive: "licensing", response: "refer", evidence: ["A", "C", "E"] });
+    assert.equal(await page.locator("h1").textContent(), "The Spy Who Got Away");
+    assert.match(await page.locator("main").textContent(), /didn’t establish the independent delivery acknowledgment/);
+    const { state } = await page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-06-v1")));
+    assert.deepEqual(state.campaign.orchid, []);
+  });
+});
+
+test("A public accusation of Tess sends a low-reputation campaign to The Wrong Woman", async () => {
+  await play(async page => {
+    await page.evaluate(() => localStorage.setItem("novidia-campaign-v1", JSON.stringify({
+      completed: { "02": { security: 0, reputation: -10, trust: {}, orchid: [] } },
+    })));
+    await page.reload();
+    await openFinalKeynote(page);
+    await investigateFinalKeynote(page, { interview: "formal" });
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "tess", method: "production", motive: "embarrass", response: "expose", evidence: ["B", "G"] });
+    assert.equal(await page.locator("h1").textContent(), "The Wrong Woman");
+    assert.match(await page.locator("main").textContent(), /ORCHID still active.*withdrew the public accusation/s);
+    assert.match(await page.locator(".trust").textContent(), /Tess Hostile/);
   });
 });
 

@@ -4,7 +4,7 @@ export const cases = new Map([
   ["03", { title: "The Professor’s Paradox", load: () => import("./case03.js") }],
   ["04", { title: "The Woman Who Knew Too Much", load: () => import("./case04.js") }],
   ["05", { title: "The Summit of Secrets", load: () => import("./case05.js") }],
-  ["06", { title: "The Final Keynote" }],
+  ["06", { title: "The Final Keynote", load: () => import("./case06.js") }],
 ]);
 
 export const firstPlayable = [...cases].find(([, entry]) => entry.load)[0];
