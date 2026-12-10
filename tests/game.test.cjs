@@ -509,8 +509,8 @@ test("Campaign lists all six cases and restores the selected case’s progress",
       "The Woman in the Leather Jacket", "The Billion-Dollar Dinner", "The Professor’s Paradox",
       "The Woman Who Knew Too Much", "The Summit of Secrets", "The Final Keynote",
     ]);
-    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), 5);
-    assert.equal(await action(page, "open-case").count(), 1);
+    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), 4);
+    assert.equal(await action(page, "open-case").count(), 2);
     await action(page, "open-case", "02").click();
     await action(page, "objective", "connections").click();
     await action(page, "campaign").click();
@@ -518,6 +518,90 @@ test("Campaign lists all six cases and restores the selected case’s progress",
     await action(page, "open-case", "02").click();
     assert.equal(await action(page, "objective", "connections").getAttribute("aria-pressed"), "true");
   });
+});
+
+async function openVenice(page) {
+  await action(page, "campaign").click();
+  await action(page, "open-case", "04").click();
+  await action(page, "advance", "gala").click();
+}
+
+test("Case 04 stages the Venice investigation and authenticates the shared ORCHID intermediary", async () => {
+  await play(async page => {
+    await openVenice(page);
+    const dialogue = page.locator(".dialogue");
+    assert.match(await dialogue.locator(".dialogue-stage").textContent(), /Sofia Marin.*Marghera/s);
+    const portrait = dialogue.locator(".character-art");
+    assert.equal(await portrait.isVisible(), true);
+    assert.equal(await portrait.locator("use").getAttribute("href"), "cases/case04-portraits.svg#sofia");
+    await action(page, "dialogue-next", "gala").press("Enter");
+    assert.match(await dialogue.locator(".dialogue-stage").textContent(), /Henson Juang.*sealed invitation/s);
+    await page.reload();
+    assert.match(await dialogue.locator(".dialogue-stage").textContent(), /sealed invitation/);
+    await action(page, "dialogue-skip", "gala").click();
+    await dialogue.getByText("Dialogue log").click();
+    assert.match(await dialogue.locator("ol").innerText(), /Night Heron.*person it helps/s);
+    await action(page, "collect", "E").click();
+    await action(page, "advance", "archive").click();
+    for (const id of ["A", "B", "C"]) await action(page, "collect", id).click();
+    await action(page, "advance", "verify").click();
+    await action(page, "verify-broker", "archive").click();
+    assert.match(await dialogue.locator(".dialogue-stage").textContent(), /Lucia Bellini.*original receipt/s);
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "C");
+    await page.selectOption("#pair-second", "E");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /Neither copy names Marghera/);
+    await page.selectOption("#pair-first", "B");
+    await page.selectOption("#pair-second", "D");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /sending it to the broker for a fee/);
+    await action(page, "advance", "verdict").click();
+    await page.selectOption("#suspect", "sofia");
+    assert.equal(await page.locator('#proof-0 option[value="E"]').count(), 0);
+    await finish(page, { suspect: "sofia", method: "transfer", motive: "payment", evidence: ["A", "B", "D"], response: "exchange" });
+    assert.equal(await page.locator("h1").textContent(), "Supervised exchange");
+    await action(page, "dialogue-skip", "exchange").click();
+    assert.match(await dialogue.locator(".dialogue-stage").textContent(), /ORCHID intermediary paid you and Isabella Vale/);
+    const completed = () => page.evaluate(() => JSON.parse(localStorage.getItem("novidia-campaign-v1")).completed["04"]);
+    const firstResult = await completed();
+    assert.equal(firstResult.security, 8);
+    assert.equal(firstResult.trust.Sofia, 1);
+    assert.equal(firstResult.orchid.length, 1);
+    assert.match(firstResult.orchid[0], /ledger.*authenticated by Novidia counsel.*Sofia Marin and Isabella Vale/);
+    await action(page, "replay").click();
+    await action(page, "start", "replay").click();
+    await action(page, "advance", "gala").click();
+    await action(page, "advance", "archive").click();
+    await action(page, "advance", "verify").click();
+    await toVerdict(page);
+    await finish(page, { suspect: "defer" });
+    assert.equal(await page.locator("h1").textContent(), "Verdict deferred");
+    assert.deepEqual(await completed(), firstResult);
+  });
+});
+
+test("Case 04 requires the full evidence chain and keeps containment distinct from a debrief", async () => {
+  for (const { evidence, title, trust, leads } of [
+    { evidence: ["A", "B", "C"], title: "Suspicion unproven", trust: -2, leads: 0 },
+    { evidence: ["A", "B", "D"], title: "Leak contained", trust: -1, leads: 1 },
+  ]) {
+    await play(async page => {
+      await openVenice(page);
+      await action(page, "advance", "archive").click();
+      for (const id of ["A", "B", "C"]) await action(page, "collect", id).click();
+      await action(page, "advance", "verify").click();
+      await action(page, "verify-broker", "anika").click();
+      assert.match(await page.locator(".dialogue-stage").textContent(), /broker says Sofia sent V-04/);
+      await toVerdict(page);
+      await finish(page, { suspect: "sofia", method: "transfer", motive: "unknown", evidence, response: "contain" });
+      assert.equal(await page.locator("h1").textContent(), title);
+      if (!leads) assert.match(await page.locator(".case-main").textContent(), /Missing citations: Authenticated broker message/);
+      const result = await page.evaluate(() => JSON.parse(localStorage.getItem("novidia-campaign-v1")).completed["04"]);
+      assert.equal(result.trust.Sofia, trust);
+      assert.equal(result.orchid.length, leads);
+    });
+  }
 });
 
 test("Reopening the active case keeps progress when browser storage is blocked", async () => {
