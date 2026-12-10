@@ -507,6 +507,8 @@ test("Settings cannot save zero-sized text, and a legacy invalid size recovers o
 });
 
 test("Campaign lists all six cases and restores the selected case’s progress", async () => {
+  const { cases } = await import("../cases/registry.js");
+  const playable = [...cases.values()].filter(entry => entry.load).length;
   await play(async page => {
     await action(page, "campaign").click();
     const files = page.locator(".campaign-cases li");
@@ -514,8 +516,9 @@ test("Campaign lists all six cases and restores the selected case’s progress",
       "The Woman in the Leather Jacket", "The Billion-Dollar Dinner", "The Professor’s Paradox",
       "The Woman Who Knew Too Much", "The Summit of Secrets", "The Final Keynote",
     ]);
-    for (const id of ["01", "02", "04"]) assert.equal(await action(page, "open-case", id).count(), 1);
-    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), 3);
+    for (const id of ["01", "02", "03", "04"]) assert.equal(await action(page, "open-case", id).count(), 1);
+    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), cases.size - playable);
+    assert.equal(await action(page, "open-case").count(), playable);
     await action(page, "open-case", "02").click();
     await action(page, "objective", "connections").click();
     await action(page, "campaign").click();
@@ -765,6 +768,130 @@ test("The evidence board is available at briefing without bypassing the investig
     assert.ok(await action(page, "advance", "dinner").isDisabled());
   });
 });
+
+async function openZurich(page, objective = "credit") {
+  await action(page, "campaign").click();
+  await action(page, "open-case", "03").click();
+  await action(page, "objective", objective).click();
+  await action(page, "advance", "reception").click();
+}
+
+async function readZurichSave(page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-03-v1")).state);
+}
+
+async function inspectZurich(page, clues) {
+  await action(page, "advance", "institute").click();
+  for (const id of clues) await action(page, "collect", id).click();
+}
+
+test("Zurich portraits and voice cues lead to an independently verified credit correction", async () => {
+  await play(async page => {
+    await page.addInitScript(() => {
+      window.voices = [];
+      window.Audio = class {
+        constructor(path) { this.path = path; }
+        pause() {}
+        play() {
+          window.voices.push(this.path);
+          return Promise.reject(new DOMException("Missing clip", "NotSupportedError"));
+        }
+      };
+    });
+    await page.reload();
+    await openZurich(page);
+    assert.equal(await page.locator(".dialogue-stage b").textContent(), "Clara Weiss");
+    assert.equal(await page.locator(".character-art use").getAttribute("href"), "cases/case03-portraits.svg#clara");
+    await action(page, "dialogue-next", "reception").press("Enter");
+    assert.equal(await page.locator(".dialogue-stage b").textContent(), "Dr. Lena Park");
+    assert.equal(await page.locator(".character-art use").getAttribute("href"), "cases/case03-portraits.svg#lena");
+    assert.deepEqual(await page.evaluate(() => voices.slice(-2)), [
+      "audio/case03/reception-introduction.mp3", "audio/case03/reception-result.mp3",
+    ]);
+    await action(page, "approach", "respectful").click();
+    await action(page, "dialogue-skip", "reception-respectful").click();
+    await page.getByText("Dialogue log", { exact: true }).click();
+    assert.match(await page.locator(".dialogue-log ol").textContent(), /Clara Weiss.*Novidia’s research director.*mistakes included/s);
+    await action(page, "optional", "invitation").click();
+    await inspectZurich(page, ["A", "C"]);
+    await action(page, "optional", "consent").click();
+    await action(page, "optional", "audit").click();
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "C");
+    await page.selectOption("#pair-second", "E");
+    await action(page, "pair").click();
+    await action(page, "briefing-followup").click();
+    await action(page, "dialogue-next", "board-invitation").click();
+    assert.match(await page.locator(".dialogue-stage").textContent(), /Clara Weiss.*ground rules/s);
+    await action(page, "advance", "verify").click();
+    assert.ok(await action(page, "optional", "counsel").isDisabled());
+    await action(page, "verify", "university").click();
+    assert.match(await page.locator(".notice").textContent(), /Corroborating university archive/);
+    assert.equal(await page.locator(".character-art use").getAttribute("href"), "cases/case03-portraits.svg#eva");
+    await page.reload();
+    assert.match(await page.locator(".notice").textContent(), /Back on the case.*authenticate the dates/s);
+    await action(page, "jump", "board").filter({ hasText: "Return to the evidence board" }).click();
+    await page.selectOption("#pair-first", "D");
+    await page.selectOption("#pair-second", "C");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".links").textContent(), /before Novidia’s first run|before Novidia's first run/);
+    await action(page, "advance", "verify").click();
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "independent", method: "public", evidence: ["A", "C", "D"], response: "credit", confidence: "confident" });
+    assert.equal(await page.locator("h1").textContent(), "Independent research confirmed");
+    assert.match(await page.locator(".dialogue-stage").textContent(), /ORCHID document.*revision/s);
+    const { outcome, campaign } = await readZurichSave(page);
+    assert.equal(outcome, "confirmed");
+    assert.equal(campaign.reputation, 68);
+    assert.equal(campaign.trust.Lena, 2);
+    assert.deepEqual(campaign.orchid, []);
+  });
+});
+
+for (const [response, reputation, consequence] of [
+  ["collaborate", 65, /Lena agrees to discuss a joint replication/],
+  ["bury", 52, /Researchers lose confidence/],
+]) {
+  test(`Zurich can substantiate the notebook route and choose to ${response}`, async () => {
+    await play(async page => {
+      await openZurich(page, "collaborate");
+      await action(page, "approach", "direct").click();
+      await inspectZurich(page, ["B", "C"]);
+      await action(page, "advance", "board").click();
+      await action(page, "advance", "verify").click();
+      await action(page, "verify", "security").click();
+      assert.equal(await page.locator(".dialogue-stage b").textContent(), "Anika Rao");
+      await action(page, "advance", "verdict").click();
+      await finish(page, { suspect: "independent", method: "public", evidence: ["B", "C", "D"], response });
+      assert.equal(await page.locator("h1").textContent(), "Independent research confirmed");
+      assert.match(await page.locator("#main").textContent(), consequence);
+      assert.equal((await readZurichSave(page)).campaign.reputation, reputation);
+    });
+  });
+}
+
+for (const [verdict, title, reputation] of [
+  [{ suspect: "independent", method: "public", evidence: ["A", "C"], response: "credit" }, "Finding not substantiated", 60],
+  [{ suspect: "lena", method: "copied", motive: "state", evidence: ["A", "C"], response: "public" }, "The wrong conclusion", 45],
+  [{ suspect: "defer" }, "Verdict deferred", 60],
+]) {
+  test(`Zurich distinguishes ${title.toLowerCase()} from a supported finding`, async () => {
+    await play(async page => {
+      await openZurich(page);
+      await action(page, "approach", "direct").click();
+      await inspectZurich(page, ["A", "C"]);
+      await action(page, "advance", "board").click();
+      await action(page, "advance", "verify").click();
+      await action(page, "advance", "verdict").click();
+      await finish(page, verdict);
+      assert.equal(await page.locator("h1").textContent(), title);
+      const { campaign } = await readZurichSave(page);
+      assert.equal(campaign.reputation, reputation);
+      if (verdict.suspect === "lena") assert.equal(campaign.trust.Lena, -2);
+      assert.match(await page.locator("#main").textContent(), /does not identify a sender/);
+    });
+  });
+}
 
 async function investigateCaption(page, route) {
   if (await action(page, "start", "").isVisible()) await action(page, "start", "").click();
