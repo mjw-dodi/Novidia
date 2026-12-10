@@ -658,6 +658,49 @@ test("Switching cases keeps each investigation and replay checkpoint when storag
   });
 });
 
+test("A campaign-only write failure does not cache a case over newer progress from another tab", async () => {
+  await play(async page => {
+    await page.evaluate(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === "novidia-campaign-v1") throw new DOMException("Campaign save blocked", "QuotaExceededError");
+        return setItem.call(this, key, value);
+      };
+    });
+    const caseState = () => page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-04-v1")).state);
+    await openVenice(page);
+    assert.equal((await caseState()).stage, "gala");
+    assert.match(await page.locator(".rail-agenda").textContent(), /Save unavailable/);
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
+    await page.locator(".case-id strong").filter({ hasText: "CASE 02" }).waitFor();
+
+    const [secondTab] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.evaluate(target => { window.open(target); }, url),
+    ]);
+    try {
+      await action(secondTab, "campaign").click();
+      await action(secondTab, "open-case", "04").click();
+      await action(secondTab, "advance", "archive").click();
+      await action(secondTab, "collect", "A").click();
+      const newer = await caseState();
+      assert.equal(newer.stage, "archive");
+      assert.ok(newer.evidence.includes("A"));
+
+      await action(page, "campaign").click();
+      await action(page, "open-case", "04").click();
+      await page.locator(".case-id strong").filter({ hasText: "CASE 04" }).waitFor();
+      const reopened = await caseState();
+      assert.equal(reopened.stage, "archive");
+      assert.ok(reopened.evidence.includes("A"));
+      assert.equal(await action(page, "collect", "A").isDisabled(), true);
+    } finally {
+      await secondTab.close();
+    }
+  });
+});
+
 test("A stale tab save preserves another tab’s campaign credit and ORCHID lead", async () => {
   await play(async page => {
     await action(page, "campaign").click();

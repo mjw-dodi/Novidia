@@ -31,8 +31,11 @@ export function mergeCompletions(completed) {
   return { ...completed, ...read(campaignKey).completed };
 }
 
-export function persist(campaign, id, state, archive) {
+export function persistCase(id, state, archive) {
   localStorage.setItem(caseKey(id), JSON.stringify({ state, archive }));
+}
+
+export function persistCampaign(campaign) {
   const completed = mergeCompletions(campaign.completed);
   localStorage.setItem(campaignKey, JSON.stringify({ ...campaign, completed }));
   return completed;

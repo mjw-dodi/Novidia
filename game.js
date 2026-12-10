@@ -1,5 +1,5 @@
 import { cases, firstPlayable } from "./cases/registry.js";
-import { loadCampaign, loadCase, mergeCompletions, persist, campaignForRun, recordCompletion } from "./campaign.js";
+import { loadCampaign, loadCase, mergeCompletions, persistCase, persistCampaign, campaignForRun, recordCompletion } from "./campaign.js";
 import { createVoicePlayer, renderDialogue } from "./dialogue.js";
 
 (async () => {
@@ -62,13 +62,17 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
 
   function save() {
     try {
-      saved.completed = persist({ settings, activeCase: caseId, screen, completed: saved.completed }, caseId, state, archive);
+      persistCase(caseId, state, archive);
       unsavedCases.delete(caseId);
-      saveAvailable = true;
     } catch {
       unsavedCases.set(caseId, { state, archive });
       saveAvailable = false;
+      return;
     }
+    try {
+      saved.completed = persistCampaign({ settings, activeCase: caseId, screen, completed: saved.completed });
+      saveAvailable = true;
+    } catch { saveAvailable = false; }
   }
   function applySettings() {
     document.documentElement.style.fontSize = `${settings.scale}%`;
