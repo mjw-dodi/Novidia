@@ -768,7 +768,8 @@ test("A legacy Case 02 save resumes its active beat", async () => {
   }, undefined, null);
 });
 
-test("Voice does not request unshipped clips in any playable case", async () => {
+test("All six cases play shipped voices and every dialogue MP3 is served", async () => {
+  const manifest = JSON.parse(execFileSync(process.execPath, [join(__dirname, "../scripts/voice-manifest.mjs")], { encoding: "utf8" }));
   await play(async page => {
     const failedAudioResponses = [];
     page.on("response", response => {
@@ -780,24 +781,65 @@ test("Voice does not request unshipped clips in any playable case", async () => 
       const BrowserAudio = window.Audio;
       window.voiceRequests = [];
       window.Audio = function(path) {
-        window.voiceRequests.push(path);
-        return new BrowserAudio(path);
+        const clip = new BrowserAudio(path);
+        window.voiceRequests.push({ path, clip });
+        return clip;
       };
     });
     await page.reload();
     await action(page, "settings").click();
     await page.check("#voice");
+    await page.locator("#voice-volume").press("Home");
+    for (let step = 0; step < 7; step++) await page.locator("#voice-volume").press("ArrowRight");
+    assert.equal(await page.inputValue("#voice-volume"), "35");
+    if (screenshots) await page.screenshot({ path: join(screenshots, "voice-settings.png") });
     await action(page, "close").click();
     await action(page, "campaign").click();
     const playableIds = await action(page, "open-case").evaluateAll(buttons => buttons.map(button => button.dataset.value));
     assert.deepEqual(playableIds, ["01", "02", "03", "04", "05", "06"]);
     for (const id of playableIds) {
+      const paths = manifest.filter(line => line.case === id).slice(0, 2).map(line => line.audio);
       await action(page, "open-case", id).click();
       await page.locator(".dialogue-stage").waitFor();
-      if (await action(page, "dialogue-next").count()) await action(page, "dialogue-next").click();
+      for (const [index, path] of paths.entries()) {
+        if (index) await action(page, "dialogue-next").click();
+        await page.waitForFunction(expected => {
+          const current = window.voiceRequests.at(-1);
+          return current?.path === expected && !current.clip.paused && current.clip.currentTime > 0;
+        }, path);
+        assert.equal(await page.evaluate(() => window.voiceRequests.at(-1).clip.volume), 0.35);
+      }
+      if (id === "06") {
+        if (screenshots) await page.screenshot({ path: join(screenshots, "voice-case06-playing.png") });
+        await action(page, "settings").click();
+        assert.equal(await page.evaluate(() => window.voiceRequests.at(-1).clip.paused), true);
+        await page.uncheck("#voice");
+        await action(page, "close").click();
+        await action(page, "dialogue-next").click();
+        assert.match(await page.locator(".dialogue-stage").textContent(), /bring me a signed approval/);
+
+        await action(page, "settings").click();
+        await page.check("#voice");
+        await page.locator("#voice-volume").press("Home");
+        assert.equal(await page.inputValue("#voice-volume"), "0");
+        await action(page, "close").click();
+        await action(page, "jump", "briefing").click();
+      }
       await action(page, "campaign").click();
+      assert.equal(await page.evaluate(() => window.voiceRequests.at(-1).clip.paused), true);
     }
-    assert.deepEqual(await page.evaluate(() => window.voiceRequests), []);
+    assert.deepEqual(await page.evaluate(() => window.voiceRequests.map(({ path }) => path)),
+      playableIds.flatMap(id => manifest.filter(line => line.case === id).slice(0, 2).map(line => line.audio)));
+
+    const shipped = await page.evaluate(async () => (await import("./audio/clips.js")).default);
+    assert.deepEqual(shipped, manifest.map(line => line.audio));
+    for (const path of shipped) {
+      const response = await page.request.get(new URL(path, url).href);
+      assert.equal(response.status(), 200, path);
+      assert.match(response.headers()["content-type"], /^audio\/mpeg\b/, path);
+      assert.ok((await response.body()).length > 0, path);
+      await response.dispose();
+    }
     assert.deepEqual(failedAudioResponses, []);
   });
 });

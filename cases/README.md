@@ -28,8 +28,8 @@ Each case saves its run and a replay checkpoint under `novidia-case-NN-v1`. Shar
 
 Campaign state is `{ security, reputation, trust, orchid }`. Security and reputation use 0–100; trust maps recurring character keys to −2…+2. Add only authenticated ORCHID leads to `orchid`, using stable descriptions that include provenance. Preserve other cases’ fields and leads when applying consequences.
 
-## Dialogue and future voice clips
+## Dialogue and voice clips
 
 Each speaker in `cast` is `{ name, portrait? }`, where `portrait` points to an SVG symbol with a 96×104 viewBox. Each `scenes[sceneId]` is an array of `{ id, speaker, text, audio? }` lines. IDs are stable and unique within a case. The text is the subtitle and log; stage story facts there, not only in the recording. Scene keys are used in DOM IDs, so use lowercase letters, digits and hyphens. Use paths such as `audio/case02/briefing-warning.mp3`, relative to the site root. No clips are required to play.
 
-With Node 22+, `node scripts/voice-manifest.mjs` prints the current line IDs, speakers, text, and clip paths. `--generate` is an offline stub: it requires `ELEVENLABS_API_KEY` and does not send any requests. When clips are available, save them at the manifest paths and add the shipped paths to `audio/clips.js`. The browser only requests audio listed there; leave planned paths out until the files ship. Do not commit API keys.
+With Node 22+, `node scripts/voice-manifest.mjs` prints the current line IDs, speakers, text, and clip paths. To render missing MP3s, set `ELEVENLABS_API_KEY` in the environment and run `node scripts/voice-manifest.mjs --generate`. This sends the dialogue text to ElevenLabs using the character-to-voice map in the script. Existing nonempty clips are reused; delete the corresponding MP3 before regenerating an edited line. The command writes `audio/clips.js` after all clips are present. Commit the MP3s and the updated index together. The browser only requests audio listed there, and does not contact ElevenLabs. Do not commit API keys.
