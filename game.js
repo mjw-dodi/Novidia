@@ -90,7 +90,11 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
       ${choice("Return to title", "title")}</section></main>`;
   }
   function title() {
-    return `<main id="main" class="title-shell"><div class="title-hero">
+    const [stripLocation, stripCopy] = C.titleStrip || [
+      caseId === "02" ? "SINGAPORE / 20:00 SGT" : C.location,
+      C.titleTeaser || cases.get(caseId).title,
+    ];
+    return `<main id="main" class="title-shell"><div class="title-hero" data-case="${caseId}">
       <div class="title-content">${label("NOVIdIA CASE FILES".toUpperCase() + " / SEASON 01")}
         <h1 tabindex="-1">Henson<br>Juang<span>.</span></h1>
         <p class="subtitle">The Spy Who GPU’d Me</p>
@@ -100,7 +104,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
         ${state ? `<p class="saved-title">${state.evidence.length} sources collected · Last stop: ${C.beats[state.stage][0]} ${archive ? '· <button class="text-button" data-action="archive">Restore earlier run</button>' : ""}</p>` : ""}
       </div>
       <div class="title-stamp"><b>${caseId}</b><span>PLAYABLE CASE<br>${cases.get(caseId).title.toUpperCase()}</span></div>
-    </div><div class="title-strip">${label(C.location)}<span>${C.titleTeaser || cases.get(caseId).title}</span><span class="build-mark">INVESTIGATION SIMULATION / 01</span></div></main>`;
+    </div><div class="title-strip">${label(stripLocation)}<span>${stripCopy}</span><span class="build-mark">INVESTIGATION SIMULATION / 01</span></div></main>`;
   }
   const allEvidence = () => Object.fromEntries([...state.evidence].sort().map(id => [id, `${id} · ${C.evidence[id].title}`]));
   function caseView() {
@@ -150,7 +154,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
             <small>Bonus actions only · required clues are free</small>
             <small>${saveAvailable ? "Progress autosaves" : "Save unavailable in this browser"}</small></div>
         </aside>
-        <main id="main" class="case-main"><div class="case-banner">${label(C.beats[state.stage][1])}${label(`CASE ${caseId} / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
+        <main id="main" class="case-main" data-case="${caseId}"><div class="case-banner">${label(C.beats[state.stage][1])}${label(`CASE ${caseId} / ${String(C.sequence.indexOf(state.stage) + 1).padStart(2, "0")}`)}</div>
           ${notice ? `<section class="notice" aria-label="Latest update"><button type="button" data-action="dismiss" aria-label="Dismiss update">×</button><div class="notice-content" tabindex="0" role="region" aria-label="Update details">${notice}</div></section>` : ""}
           ${caseView().renderBeat[state.stage]()}</main></div>`;
     if (focus === "heading" || focus === "heading-still") app.querySelector("h1").focus({ preventScroll: focus === "heading-still" });
@@ -170,7 +174,8 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
   function recapNotice() {
     if (!state || state.outcome) return "";
     const sources = Object.values(allEvidence()).join("; ");
-    return `<h2 class="recap-title">Back on the case</h2><p>${sources ? `Collected: ${sources}.` : "No sources collected yet."}</p><p><b>Next question:</b> ${C.nextQuestions[state.stage]}</p>`;
+    const question = C.nextQuestions[state.stage];
+    return `<h2 class="recap-title">Back on the case</h2><p>${sources ? `Collected: ${sources}.` : "No sources collected yet."}</p><p><b>Next question:</b> ${typeof question === "function" ? question(state) : question}</p>`;
   }
   function showHome(view = "title", record = true) {
     voicePlayer.stop();
@@ -211,6 +216,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
     noticeTrigger = [trigger?.dataset.action, trigger?.dataset.value];
     notice = markup;
     render(focus);
+    if (caseId === "05") app.querySelector(".notice")?.scrollIntoView({ block: "nearest" });
     announce.textContent = message;
     return true;
   }

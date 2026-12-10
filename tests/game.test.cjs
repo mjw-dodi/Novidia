@@ -516,7 +516,7 @@ test("Campaign lists all six cases and restores the selected case’s progress",
       "The Woman in the Leather Jacket", "The Billion-Dollar Dinner", "The Professor’s Paradox",
       "The Woman Who Knew Too Much", "The Summit of Secrets", "The Final Keynote",
     ]);
-    for (const id of ["01", "02", "03", "04"]) assert.equal(await action(page, "open-case", id).count(), 1);
+    for (const id of ["01", "02", "03", "04", "05"]) assert.equal(await action(page, "open-case", id).count(), 1);
     assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), cases.size - playable);
     assert.equal(await action(page, "open-case").count(), playable);
     await action(page, "open-case", "02").click();
@@ -767,6 +767,131 @@ test("The evidence board is available at briefing without bypassing the investig
     await page.getByRole("button", { name: "Return to investigation" }).click();
     assert.ok(await action(page, "advance", "dinner").isDisabled());
   });
+});
+
+async function openSummit(page) {
+  await action(page, "campaign").click();
+  await action(page, "open-case", "05").click();
+  await page.getByRole("heading", { level: 1, name: "The Summit of Secrets", exact: true }).waitFor();
+}
+
+async function reachSummitRecords(page, approach = "private") {
+  await action(page, "objective", "protect").click();
+  await action(page, "advance", "corridor").click();
+  await action(page, "interview", approach).click();
+  await action(page, "advance", "records").click();
+  await action(page, "collect", "A").click();
+  await action(page, "collect", "C").click();
+  await action(page, "advance", "verify").click();
+}
+
+test("Case 05 stages the summit dialogue and carries a verified Strategy lead forward only once", async () => {
+  await play(async page => {
+    await openSummit(page);
+    assert.equal(await page.locator(".dialogue-line b").textContent(), "Anika Rao");
+    await action(page, "dialogue-next", "briefing").press("Enter");
+    assert.equal(await page.locator(".dialogue-line b").textContent(), "Henson Juang");
+    await action(page, "objective", "protect").click();
+    await action(page, "advance", "corridor").click();
+    assert.equal(await page.locator(".dialogue-line b").textContent(), "Clara Weiss");
+    const portrait = page.locator(".character-art use");
+    assert.equal(await portrait.getAttribute("href"), "cases/case05-portraits.svg#clara");
+    await page.waitForFunction(() => document.querySelector(".character-art use").getBBox().width > 0);
+    await action(page, "interview", "private").click();
+    await action(page, "dialogue-next", "corridor-private").click();
+    await page.reload();
+    assert.match(await page.locator(".dialogue-line blockquote").textContent(), /I’m an intelligence liaison/);
+    assert.match(await page.locator(".notice").textContent(), /Clara has explained her access\. Check the official distribution manifest/);
+    await page.getByText("Dialogue log", { exact: true }).click();
+    assert.match(await page.locator(".dialogue-log ol").textContent(), /Which one sent you.*I’m an intelligence liaison/s);
+    await action(page, "optional", "privacy").click();
+    await action(page, "advance", "records").click();
+    await action(page, "collect", "A").click();
+    await action(page, "collect", "C").click();
+    await action(page, "advance", "verify").click();
+    await action(page, "verify", "liaison").click();
+    assert.match(await page.locator(".notice").textContent(), /Validated liaison authorization.*Authenticated transfer record/s);
+    const notice = await page.locator(".notice").boundingBox();
+    const dialogue = await page.locator(".dialogue-stage").boundingBox();
+    assert.ok(notice.y + notice.height <= dialogue.y, "Verification notice must sit above Clara’s dialogue");
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "D");
+    await page.selectOption("#pair-second", "C");
+    await action(page, "pair").click();
+    assert.match(await page.locator(".notice").textContent(), /matches the copy the ORCHID service account delivered/);
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "orchid", method: "transfer", motive: "unknown", response: "cooperate", evidence: ["B", "C", "D"], confidence: "likely" });
+    assert.equal(await page.locator("h1").textContent(), "The transfer traced");
+    assert.match(await page.getByRole("listitem").textContent(), /ORCHID approval signed by Novidia Strategy/);
+    const firstResult = () => page.evaluate(() => JSON.parse(localStorage.getItem("novidia-campaign-v1")).completed["05"]);
+    const completed = await firstResult();
+    assert.equal(completed.security, 8);
+    assert.equal(completed.trust.Clara, 2);
+    assert.equal(completed.orchid.length, 1);
+    await action(page, "replay").click();
+    await action(page, "start", "replay").click();
+    assert.match(await page.locator(".section .note").textContent(), /Authenticated ORCHID leads: 0/);
+    await reachSummitRecords(page, "direct");
+    await toVerdict(page);
+    await finish(page, { suspect: "defer" });
+    assert.equal(await page.locator("h1").textContent(), "Finding deferred");
+    assert.deepEqual(await firstResult(), completed);
+    await page.getByRole("button", { name: "Return to title", exact: true }).click();
+    assert.match(await page.locator(".title-strip").textContent(), /GENEVA.*A restricted memo/);
+    const background = () => page.locator(".title-hero").evaluate(el => getComputedStyle(el).backgroundImage);
+    assert.match(await background(), /cases\/case05-geneva\.svg/);
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
+    await page.getByRole("heading", { level: 1, name: "The Billion-Dollar Dinner", exact: true }).waitFor();
+    const start = await page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-02-v1")).state.campaignStart);
+    assert.deepEqual(start.orchid, completed.orchid);
+    await page.getByRole("button", { name: "Novidia case files home" }).click();
+    assert.match(await background(), /\/skyline\.svg/);
+  });
+});
+
+test("Case 05 does not authenticate the ORCHID lead from incomplete citations", async () => {
+  await play(async page => {
+    await openSummit(page);
+    await reachSummitRecords(page);
+    await action(page, "verify", "counsel").click();
+    await toVerdict(page);
+    await page.selectOption("#suspect", "orchid");
+    assert.equal(await page.getByLabel("Source 3 (required for a confirmed finding)").count(), 1);
+    await finish(page, { suspect: "orchid", method: "transfer", motive: "broker", response: "restrict", evidence: ["B", "C"] });
+    assert.equal(await page.locator("h1").textContent(), "The account is not proven");
+    assert.match(await page.locator(".section").textContent(), /Missing citations: Authenticated transfer record/);
+    assert.match(await page.locator(".section").textContent(), /No authenticated ORCHID leads on file/);
+  });
+});
+
+test("Case 05 penalizes publicly accusing Clara even when she knew the memo", async () => {
+  await play(async page => {
+    await openSummit(page);
+    await reachSummitRecords(page, "direct");
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "A");
+    await page.selectOption("#pair-second", "C");
+    const pair = action(page, "pair");
+    await pair.scrollIntoViewIfNeeded();
+    assert.ok(await page.locator(".case-banner").evaluate(el => el.getBoundingClientRect().bottom < 0));
+    await pair.click();
+    const notice = page.getByRole("region", { name: "Latest update" });
+    assert.match(await notice.textContent(), /The leaked fingerprint belongs to Novidia Strategy/);
+    assert.ok(await notice.evaluate(el => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    }), "The connection result must be visible in the phone viewport");
+    await action(page, "advance", "verdict").click();
+    await finish(page, { suspect: "clara", method: "liaison", motive: "government", response: "public", evidence: ["A", "E"] });
+    assert.equal(await page.locator("h1").textContent(), "The wrong target");
+    assert.match(await page.locator(".dialogue-line blockquote").textContent(), /exposed my role/);
+    const { campaign } = await page.evaluate(() => JSON.parse(localStorage.getItem("novidia-case-05-v1")).state);
+    assert.equal(campaign.reputation, 45);
+    assert.equal(campaign.security, 58);
+    assert.equal(campaign.trust.Clara, -2);
+    assert.deepEqual(campaign.orchid, []);
+  }, { width: 390, height: 844 });
 });
 
 async function openZurich(page, objective = "credit") {

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="clara" viewBox="0 0 96 104">
+    <path fill="#313e52" d="M0 0h96v104H0z"/>
+    <circle cx="49" cy="49" r="38" fill="#747c94"/>
+    <path fill="#b7a99e" d="M23 63q-5-22 0-33 7-16 24-16 17-2 26 14 5 11 0 37l-11 8H33z"/>
+    <path fill="#262a3d" d="M0 104V94q15-14 34-18h27q19 4 35 18v10z"/>
+    <path fill="#c89681" d="M38 65v14l10 12 11-12V65z"/>
+    <path fill="#e2b59c" d="M28 35q15 1 29-12 9 6 11 16v18q-5 16-20 17-14-2-20-17z"/>
+    <path fill="#d9ccc2" d="M25 44q-7-14 4-23 13-11 30-5 9 3 14 13l-5 18-4-10q-4-8-7-11-13 10-27 11z"/>
+    <path fill="none" stroke="#46363e" stroke-width="2.2" d="m33 44 10-1m10 0 10 1M43 62l11-1"/>
+    <path fill="#d9c592" d="m28 56 3 5-3 6-3-6zm40 0 3 5-3 6-3-6z"/>
+    <path fill="#586276" d="m35 77 13 14 13-14 4 10-17 17-17-17z"/>
+  </symbol>
+</svg>
