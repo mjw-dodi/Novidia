@@ -4,13 +4,15 @@ An original corporate-noir browser game. Play Case 02, **The Billion-Dollar Dinn
 
 ## Play
 
-Open `index.html` in a browser, or serve the directory (recommended for reliable autosaving):
+Serve the directory over HTTP so the browser can load the case modules:
 
 ```sh
 python3 -m http.server 8080
 ```
 
-Visit <http://localhost:8080>. No build, account, or internet connection is needed. The Executive Phone holds the case journal, an optional agenda, and three progressive hints. Use Tab/Shift+Tab to navigate, Enter or Space to activate controls, and Escape to close panels. Settings provide text scaling, high contrast, and an unlimited optional agenda. The current run and one replay checkpoint are stored in the browser.
+Visit <http://localhost:8080>. No build, account, or internet connection is needed. **Case files** opens the six-case campaign; only Case 02 is playable for now. The Executive Phone holds the case journal, optional agenda, and hints. Use Tab/Shift+Tab to navigate, Enter or Space to activate controls, and Escape to close panels. Dialogue has a Next line button, Skip, and a log. Settings provide text scaling, high contrast, an unlimited optional agenda, a voice toggle, and voice volume. The browser saves a current run and a replay checkpoint per case.
+
+Voice files aren’t included yet. Read the [case authoring guide](cases/README.md) for the dialogue manifest and how to add cases or clips.
 
 ## Test
 
