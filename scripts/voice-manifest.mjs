@@ -1,4 +1,4 @@
-import { mkdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, rename, stat, writeFile } from "node:fs/promises";
 import { cases } from "../cases/registry.js";
 
 const voices = {
@@ -31,6 +31,12 @@ for (const [id, entry] of cases) {
       rows.push({ case: id, id: line.id, speaker: episode.cast[line.speaker].name, text: line.text, audio: line.audio });
     }
   }
+}
+
+async function writeAtomically(file, data) {
+  const temp = new URL(`${file.href}.tmp`);
+  await writeFile(temp, data);
+  await rename(temp, file);
 }
 
 async function generate() {
@@ -74,12 +80,12 @@ async function generate() {
         throw new Error(`ElevenLabs did not return MP3 audio for ${audio}.`);
       }
       await mkdir(new URL(".", file), { recursive: true });
-      await writeFile(file, bytes);
+      await writeAtomically(file, bytes);
       console.log(`Generated ${audio}`);
     }
     clips.push(audio);
   }
-  await writeFile(new URL("../audio/clips.js", import.meta.url), `export default ${JSON.stringify(clips, null, 2)};\n`);
+  await writeAtomically(new URL("../audio/clips.js", import.meta.url), `export default ${JSON.stringify(clips, null, 2)};\n`);
   console.log(`Indexed ${clips.length} dialogue clips.`);
 }
 
