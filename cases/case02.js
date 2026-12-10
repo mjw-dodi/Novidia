@@ -189,6 +189,7 @@ export default (() => {
   }
 
   return { version: 1, beats, nextQuestions, createView, handleAction, cast, scenes, location: "SINGAPORE, SG", earlyStages: ["board"],
+    titleTeaser: "An unpublished valuation. A private dinner. Public stakes.",
     deferPreview: "No finding will be issued. Anika will restrict access pending review.",
     evidence, connections, approaches, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
     fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, missingDisclosureLinks, resolve, consequence };
