@@ -21,6 +21,16 @@
     verdict: "Decide what the evidence supports and how to respond.",
   };
 
+function dinnerScenes(state) {
+  if (state.dinnerScenes?.length) return state.dinnerScenes;
+  const scenes = ["dinner"];
+  if (state.approach) scenes.push(`dinner-${state.approach}`);
+  if (state.followup && state.dinnerDialogue !== "followup") scenes.push("followup");
+  if (state.askedAnika) scenes.push("ask-anika");
+  if (state.followup && state.dinnerDialogue === "followup") scenes.push("followup");
+  return scenes;
+}
+
 function createView({ C, state, choice, next, heading, label, select, card, optional, allEvidence, pairSelection, trustNames, confidenceLevels, dialogue }) {
   function scenery(type, caption) {
     return `<div class="scene ${type}"><span class="scene-caption">${caption}</span></div>`;
@@ -47,10 +57,10 @@ function createView({ C, state, choice, next, heading, label, select, card, opti
   }
   function dinner() {
     const branch = C.approaches[state.approach];
-    const conversation = state.dinnerDialogue || (state.askedAnika ? "ask-anika" : state.followup ? "followup" : branch ? `dinner-${state.approach}` : "dinner");
+    const conversations = dinnerScenes(state);
     return `<section class="section">${label("20:00 SGT · MARINA BAY")}
         ${heading("The dinner", "The board hasn’t seen the estimate of what the deal is worth. Isabella leans across the table.")}
-        ${dialogue(conversation)}
+        ${dialogue(conversations.at(-1), conversations.slice(0, -1))}
         ${branch ? `<div class="actions dinner-actions">${choice("Read the menu", "collect", "E", "small", state.evidence.includes("E"))}
             ${choice("Follow up with Isabella", "followup", "", "small", state.followup)}
             ${choice("Ask Anika who opened the file", "ask-anika", "", "small", state.askedAnika)}</div>
@@ -179,17 +189,20 @@ function createView({ C, state, choice, next, heading, label, select, card, opti
 }
 
 function handleAction({ action, value, C, state, save, updateNotice, card, render, cueDialogue }) {
+    function startDinnerScene(scene) {
+      state.dinnerScenes = [...dinnerScenes(state), scene];
+    }
     if (action === "objective" && state.unlocked === "briefing") state.objective = value;
     else if (action === "approach") {
+      startDinnerScene(`dinner-${value}`);
       C.approach(state, value);
-      state.dinnerDialogue = `dinner-${state.approach}`;
     } else if (action === "followup") {
+      startDinnerScene("followup");
       state.followup = true;
-      state.dinnerDialogue = "followup";
     }
     if (action === "ask-anika") {
+      startDinnerScene("ask-anika");
       state.askedAnika = true;
-      state.dinnerDialogue = "ask-anika";
       C.collect(state, "C");
       save();
       updateNotice(card("C"), "Anika shared the signed portal receipt.");

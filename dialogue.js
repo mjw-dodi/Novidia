@@ -2,7 +2,7 @@ const escape = text => text.replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[char]);
 
-export function renderDialogue(scene, index, cast, lines, choice) {
+export function renderDialogue(scene, index, cast, lines, choice, history) {
   const line = lines[index];
   const actor = cast[line.speaker];
   const complete = index === lines.length - 1;
@@ -14,7 +14,7 @@ export function renderDialogue(scene, index, cast, lines, choice) {
     <div class="dialogue-actions">
       ${!complete ? choice("Next line", "dialogue-next", scene, "small primary") + choice("Skip dialogue", "dialogue-skip", scene, "small") : ""}
       <details class="dialogue-log"><summary id="dialogue-log-${scene}">Dialogue log</summary><ol>
-        ${lines.slice(0, index + 1).map(item => `<li><b>${escape(cast[item.speaker].name)}:</b> ${escape(item.text)}</li>`).join("")}
+        ${[...history, ...lines.slice(0, index + 1)].map(item => `<li><b>${escape(cast[item.speaker].name)}:</b> ${escape(item.text)}</li>`).join("")}
       </ol></details>
     </div>
   </section>`;

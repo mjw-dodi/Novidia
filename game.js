@@ -110,9 +110,10 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
   function dialogueIndex(scene) {
     return Math.min(state.dialogueSteps?.[scene] || 0, C.scenes[scene].length - 1);
   }
-  function dialogue(scene) {
+  function dialogue(scene, earlierScenes = []) {
     return C.scenes?.[scene]?.length
-      ? renderDialogue(scene, dialogueIndex(scene), C.cast, C.scenes[scene], choice)
+      ? renderDialogue(scene, dialogueIndex(scene), C.cast, C.scenes[scene], choice,
+        earlierScenes.flatMap(id => C.scenes[id] || []))
       : "";
   }
   function cueDialogue(announceLine = true) {

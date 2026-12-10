@@ -598,8 +598,24 @@ test("Dialogue advances by click, Enter, or Space and keeps a readable log if au
     await action(page, "dialogue-skip", "followup").click();
     assert.match(await page.locator("#announce").textContent(), /Dialogue skipped/);
     await page.locator(".dialogue-log summary").click();
-    assert.equal(await page.locator(".dialogue-log li").count(), 2);
+    assert.match(await page.locator(".dialogue-log li").nth(-2).textContent(), /Who can check what happened/);
+    assert.match(await page.locator(".dialogue-log li").last().textContent(), /Ask the panel organizer/);
     assert.deepEqual(await page.evaluate(() => voices), []);
+  });
+});
+
+test("The dinner log keeps all chosen conversations in order after reloading", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await action(page, "ask-anika").click();
+    await action(page, "followup").click();
+    await action(page, "dialogue-next", "followup").click();
+    await page.reload();
+    await action(page, "dismiss").click();
+    await page.locator(".dialogue-log summary").click();
+    const log = await page.locator(".dialogue-log ol").textContent();
+    assert.match(log, /Forty-seven billion seems a little ambitious.*I guessed from the wine list.*Isabella opened the copy marked NOV-A.*Ask the panel organizer/s);
+    assert.doesNotMatch(log, /the bottle ought to come with a board seat/);
   });
 });
 
