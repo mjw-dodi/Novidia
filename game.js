@@ -215,6 +215,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
     noticeTrigger = [trigger?.dataset.action, trigger?.dataset.value];
     notice = markup;
     render(focus);
+    if (caseId === "05") app.querySelector(".notice")?.scrollIntoView({ block: "nearest" });
     announce.textContent = message;
     return true;
   }

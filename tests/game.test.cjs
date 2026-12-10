@@ -860,7 +860,20 @@ test("Case 05 penalizes publicly accusing Clara even when she knew the memo", as
   await play(async page => {
     await openSummit(page);
     await reachSummitRecords(page, "direct");
-    await toVerdict(page);
+    await action(page, "advance", "board").click();
+    await page.selectOption("#pair-first", "A");
+    await page.selectOption("#pair-second", "C");
+    const pair = action(page, "pair");
+    await pair.scrollIntoViewIfNeeded();
+    assert.ok(await page.locator(".case-banner").evaluate(el => el.getBoundingClientRect().bottom < 0));
+    await pair.click();
+    const notice = page.getByRole("region", { name: "Latest update" });
+    assert.match(await notice.textContent(), /The leaked fingerprint belongs to Novidia Strategy/);
+    assert.ok(await notice.evaluate(el => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    }), "The connection result must be visible in the phone viewport");
+    await action(page, "advance", "verdict").click();
     await finish(page, { suspect: "clara", method: "liaison", motive: "government", response: "public", evidence: ["A", "E"] });
     assert.equal(await page.locator("h1").textContent(), "The wrong target");
     assert.match(await page.locator(".dialogue-line blockquote").textContent(), /exposed my role/);
