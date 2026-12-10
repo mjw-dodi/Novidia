@@ -101,16 +101,23 @@ small { color: var(--muted); }
 .campaign-cases { list-style: none; padding: 0; margin: 1rem 0; }
 .campaign-cases h3 { margin: .25rem 0 .5rem; }
 .choice-grid .button { align-content: start; }
-.roster > div, .dialogue { display: flex; align-items: center; gap: .55rem; padding: .65rem; border: 1px solid var(--line); background: var(--panel); }
+.roster > div { display: flex; align-items: center; gap: .55rem; padding: .65rem; border: 1px solid var(--line); background: var(--panel); }
 .roster b, .roster small { display: block; font-size: .79rem; }
 .roster small { font-size: .69rem; }
 .portrait { flex: none; width: 2.4rem; height: 2.65rem; display: grid; place-items: center; border: 1px solid #a98966; color: #ffe4b8; background: linear-gradient(150deg, #704c48, #372c32); font: 400 1rem var(--display); }
 .portrait.lena { background: linear-gradient(150deg, #426066, #303e46); }
 .portrait.anika { background: linear-gradient(150deg, #4c614f, #323c35); }
-.dialogue { align-items: start; padding: .85rem; border-left-color: var(--gold); margin-bottom: .85rem; }
+.dialogue { padding: .7rem; border: 1px solid var(--line); border-left-color: var(--gold); margin-bottom: .85rem; background: var(--panel); }
+.dialogue-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .65rem; min-height: 4rem; }
+.character-art { display: block; width: clamp(48px, 11vw, 96px); border: 1px solid var(--control-line); }
+.dialogue-line:only-child { grid-column: 1 / -1; }
 .dialogue blockquote { font: italic 400 clamp(1.1rem, 2vw, 1.5rem)/1.35 var(--display); }
-.transcript { border-left: 1px solid var(--line); padding-left: .75rem; color: var(--muted); }
-.transcript b { color: var(--ink); margin-right: .4em; }
+.dialogue-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .35rem; }
+.dialogue-log { flex: 1 0 100%; }
+.dialogue-log summary { width: fit-content; min-height: 44px; padding: .55rem .2rem; cursor: pointer; font-size: .82rem; color: var(--muted); }
+.dialogue-log ol { margin: 0; padding-inline-start: 1.5em; font-size: .85rem; }
+.dialogue-log li + li { margin-top: .35rem; }
+#voice-volume { width: 100%; min-height: 44px; margin: 0; accent-color: var(--gold); }
 .optional { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .75rem; margin-top: .8rem; border: 1px dashed var(--line); }
 .optional p, .note { font-size: .84rem; color: var(--muted); }
 .badge { flex-shrink: 0; }

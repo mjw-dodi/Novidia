@@ -1,8 +1,9 @@
 import { cases, firstPlayable } from "./cases/registry.js";
 import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } from "./campaign.js";
+import { createVoicePlayer, renderDialogue } from "./dialogue.js";
 
 (async () => {
-  const defaults = { scale: 100, access: false, contrast: false };
+  const defaults = { scale: 100, access: false, contrast: false, voice: true, volume: 80 };
   const scales = { 100: "100%", 115: "115%", 130: "130%", 150: "150%" };
   const validScale = value => Object.hasOwn(scales, value) ? Number(value) : defaults.scale;
   const saved = loadCampaign();
@@ -10,6 +11,8 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
   let caseId, C, state, archive;
   let settings = { ...defaults, ...saved.settings };
   settings.scale = validScale(settings.scale);
+  const volume = value => Math.max(0, Math.min(100, Number(value) || 0));
+  settings.volume = volume(settings.volume);
   let screen = saved.screen;
   let notice = "";
   let noticeTrigger = null;
@@ -20,6 +23,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
   const app = document.querySelector("#app");
   const modal = document.querySelector("#utility");
   const announce = document.querySelector("#announce");
+  const voicePlayer = createVoicePlayer();
   const atHome = () => screen !== "case";
 
   async function activate(id) {
@@ -100,7 +104,34 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
   const allEvidence = () => Object.fromEntries([...state.evidence].sort().map(id => [id, `${id} · ${C.evidence[id].title}`]));
   function caseView() {
     return C.createView({ C, state, choice, next, heading, label, select, card, optional,
-      allEvidence, pairSelection, trustNames, confidenceLevels });
+      allEvidence, pairSelection, trustNames, confidenceLevels, dialogue });
+  }
+  function dialogueIndex(scene) {
+    return Math.min(state.dialogueSteps?.[scene] || 0, C.scenes[scene].length - 1);
+  }
+  function dialogue(scene) {
+    return C.scenes?.[scene]?.length
+      ? renderDialogue(scene, dialogueIndex(scene), C.cast, C.scenes[scene], choice)
+      : "";
+  }
+  function cueDialogue(announceLine = true) {
+    const scene = app.querySelector("[data-dialogue]")?.dataset.dialogue;
+    if (!scene) return voicePlayer.stop();
+    const line = C.scenes[scene][dialogueIndex(scene)];
+    if (announceLine) announce.textContent = `${C.cast[line.speaker].name}: ${line.text}`;
+    voicePlayer.play(line.audio, settings);
+  }
+  function advanceDialogue(scene, skip) {
+    if (app.querySelector("[data-dialogue]")?.dataset.dialogue !== scene) return;
+    const last = C.scenes[scene].length - 1;
+    const index = skip ? last : Math.min(dialogueIndex(scene) + 1, last);
+    (state.dialogueSteps ||= {})[scene] = index;
+    save();
+    render(index === last ? `dialogue-log-${scene}` : "");
+    if (skip) {
+      voicePlayer.stop();
+      announce.textContent = "Dialogue skipped. All lines are available in the dialogue log.";
+    } else cueDialogue();
   }
   function render(focus = "") {
     const active = document.activeElement;
@@ -122,6 +153,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
           ${caseView().renderBeat[state.stage]()}</main></div>`;
     if (focus === "heading" || focus === "heading-still") app.querySelector("h1").focus({ preventScroll: focus === "heading-still" });
     else if (focus === "notice") app.querySelector(".notice button")?.focus({ preventScroll: true });
+    else if (focus === "dialogue") app.querySelector(".dialogue-stage")?.focus({ preventScroll: true });
     else if (focus && document.getElementById(focus)) document.getElementById(focus).focus();
     else if (identity) {
       const target = [...app.querySelectorAll("[data-action]")].find(el => el.dataset.action === identity[0] && el.dataset.value === identity[1]);
@@ -139,6 +171,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
     return `<h2 class="recap-title">Back on the case</h2><p>${sources ? `Collected: ${sources}.` : "No sources collected yet."}</p><p><b>Next question:</b> ${C.nextQuestions[state.stage]}</p>`;
   }
   function showHome(view = "title", record = true) {
+    voicePlayer.stop();
     screen = view;
     notice = "";
     save();
@@ -147,6 +180,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
     window.scrollTo(0, 0);
   }
   function move(stage, record = true, unlock = true, recap = false) {
+    voicePlayer.stop();
     screen = "case";
     if (unlock && C.sequence.indexOf(stage) > C.sequence.indexOf(state.unlocked)) state.unlocked = stage;
     state.stage = stage;
@@ -155,6 +189,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
     if (record) recordView();
     render("heading");
     window.scrollTo(0, 0);
+    if (record && !recap) cueDialogue();
   }
   if (!await activate(saved.activeCase)) await activate(firstPlayable);
   if (screen === "case" && !state) screen = "title";
@@ -178,11 +213,14 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
     return true;
   }
   function openDialog(view, reveal = false) {
+    voicePlayer.stop();
     const content = {
       settings: () => `<h2 id="utility-title">Settings</h2>
         ${select("scale", "Text size", scales, String(settings.scale), "")}
         <label class="check"><input id="access" type="checkbox" ${settings.access ? "checked" : ""}> Accessibility mode · unlimited optional agenda</label>
         <label class="check"><input id="contrast" type="checkbox" ${settings.contrast ? "checked" : ""}> High-contrast mode</label>
+        <label class="check"><input id="voice" type="checkbox" ${settings.voice ? "checked" : ""}> Play dialogue voices when available</label>
+        <label class="field">Voice volume <input id="voice-volume" type="range" min="0" max="100" step="5" value="${settings.volume}"></label>
         <p class="note">Use Tab / Shift+Tab to move, Enter or Space to activate, and Escape to close a panel. The game has no timers; opening this panel never costs a slot.</p>`,
       phone: () => `<h2 id="utility-title">Executive phone</h2><div class="phone-tabs" aria-label="Phone sections">${Object.entries({ agenda: "Agenda", contacts: "Contacts", messages: "Messages", journal: "Journal", hints: "Hints" }).map(([id, name]) =>
         `<button class="button small ${tab === id ? "selected" : ""}" data-action="tab" data-value="${id}" aria-pressed="${tab === id}">${name}</button>`).join("")}</div>
@@ -194,7 +232,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
       replay: () => `<h2 id="utility-title">Replay Case ${caseId}?</h2><p>A fresh run starts from the briefing. The current run is kept as a separate checkpoint, replacing any earlier checkpoint.</p>` + choice("Start new run", "start", "replay", "primary"),
       archive: () => '<h2 id="utility-title">Restore earlier run?</h2><p>Swap your current run with the earlier checkpoint.</p>' + choice("Restore checkpoint", "restore", "", "primary"),
       review: () => `<h2 id="utility-title">Lock this verdict?</h2><p><b>${C.suspects[state.verdict.suspect]}</b></p>${state.verdict.suspect === "defer" ?
-        "<p>No finding will be issued. Anika will restrict access pending review.</p>" :
+        `<p>${C.deferPreview || "No finding will be issued."}</p>` :
         `<p>${C.methods[state.verdict.method]} · ${C.motives[state.verdict.motive]}</p><p>Confidence: ${confidenceLevels[state.verdict.confidence || "tentative"]}.</p><p>Cited proof: ${state.verdict.proof.filter(Boolean).map(id => C.evidence[id].title).join("; ")}.</p><p><b>${C.responses[state.verdict.response].label}:</b> ${C.responses[state.verdict.response].detail}</p>`}${choice("Confirm verdict", "submit", "", "primary")}`,
     };
     modal.innerHTML = `<div class="dialog-body"><button class="close" data-action="close" aria-label="Close panel">×</button>${content[view]()}</div>`;
@@ -238,6 +276,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
       return move(state.stage, true, false, action !== "start");
     }
     if (!state || atHome()) return;
+    if (action === "dialogue-next" || action === "dialogue-skip") return advanceDialogue(value, action === "dialogue-skip");
     if (action === "hint") { state.hint = Math.min(state.hint + 1, C.hints.length); save(); return openDialog("phone", true); }
     if (action === "dismiss") {
       notice = "";
@@ -255,14 +294,17 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
       save();
       return updateNotice(card(value), `Source collected: ${C.evidence[value].title}`);
     }
-    const before = new Set(state.evidence);
-    if (action === "optional" && C.optionalAction(state, value, settings.access)) {
+    if (action === "optional") {
+      const before = new Set(state.evidence);
+      if (!C.optionalAction(state, value, settings.access)) return;
       save();
       const result = `optional-result-${value}`;
       const collected = state.evidence.filter(id => !before.has(id));
-      if (collected.length) return updateNotice(collected.map(card).join(""), `Sources collected: ${collected.map(id => C.evidence[id].title).join("; ")}`, result);
+      const entry = C.optional[value];
+      if (collected.length) return updateNotice(collected.map(card).join(""), entry.announcement ||
+        `${collected.length === 1 ? "Source" : "Sources"} collected: ${collected.map(id => C.evidence[id].title).join("; ")}`, result);
       render(result);
-      announce.textContent = C.optional[value].text;
+      announce.textContent = entry.text;
       return;
     }
     if (action === "pair") {
@@ -270,7 +312,7 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
       save();
       return updateNotice(`<p>${result}</p>`, result);
     }
-    if (C.handleAction?.({ action, value, C, state, save, updateNotice, card, render })) return;
+    if (C.handleAction?.({ action, value, C, state, save, updateNotice, card, render, cueDialogue })) return;
     if (action === "review") { confirmVerdict = true; return openDialog("review"); }
     if (action === "submit" && confirmVerdict) {
       state.verdict.proof = state.verdict.suspect === "defer" ? [] : state.verdict.proof.filter(Boolean);
@@ -288,7 +330,8 @@ import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } fro
     const { id, value, checked } = target;
     if (target.matches(".picker select")) target.previousElementSibling.textContent = target.selectedOptions[0]?.textContent || "";
     if (id === "scale") settings.scale = validScale(value);
-    else if (id === "access" || id === "contrast") settings[id] = checked;
+    else if (id === "access" || id === "contrast" || id === "voice") settings[id] = checked;
+    else if (id === "voice-volume") settings.volume = volume(value);
     else if (id === "pair-first" || id === "pair-second") {
       pairSelection[id === "pair-first" ? 0 : 1] = value;
       return;
