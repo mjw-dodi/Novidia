@@ -538,6 +538,7 @@ test("Reopening the active case keeps progress when browser storage is blocked",
 
 test("A legacy Case 02 save resumes its active beat", async () => {
   await play(async page => {
+    await action(page, "start").waitFor();
     await page.evaluate(async () => {
       const { default: episode } = await import(new URL("cases/case02.js", location.href));
       const state = episode.fresh({ security: 70, reputation: 60, trust: {}, orchid: [] });
@@ -617,6 +618,28 @@ test("The dinner log keeps all chosen conversations in order after reloading", a
     assert.match(log, /Forty-seven billion seems a little ambitious.*I guessed from the wine list.*Isabella opened the copy marked NOV-A.*Ask the panel organizer/s);
     assert.doesNotMatch(log, /the bottle ought to come with a board seat/);
   });
+});
+
+test("The open dialogue log scrolls without pushing the speaker off a short landscape screen", async () => {
+  await play(async page => {
+    await action(page, "settings").click();
+    await page.selectOption("#scale", "150");
+    await action(page, "close").click();
+    await action(page, "start").click();
+    await action(page, "objective", "integrity").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "approach", "direct").click();
+    await action(page, "dialogue-next", "dinner-direct").click();
+    await page.locator(".dialogue-log summary").click();
+    assert.ok(await page.locator(".dialogue").evaluate(el => el.getBoundingClientRect().height <= innerHeight));
+    const log = page.locator(".dialogue-log ol");
+    assert.ok(await log.evaluate(el => el.scrollHeight > el.clientHeight));
+    await log.press("End");
+    await page.waitForFunction(() => {
+      const log = document.querySelector(".dialogue-log ol");
+      return log.scrollHeight - log.clientHeight - log.scrollTop <= 1;
+    });
+  }, { width: 844, height: 390 });
 });
 
 test("Picking up a clue reads it in place without scrolling away", async () => {

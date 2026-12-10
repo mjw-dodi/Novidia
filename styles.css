@@ -117,6 +117,10 @@ small { color: var(--muted); }
 .dialogue-log summary { width: fit-content; min-height: 44px; padding: .55rem .2rem; cursor: pointer; font-size: .82rem; color: var(--muted); }
 .dialogue-log ol { margin: 0; padding-inline-start: 1.5em; font-size: .85rem; }
 .dialogue-log li + li { margin-top: .35rem; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .dialogue-log ol { max-height: 24vh; overflow-y: auto; overscroll-behavior-y: contain; }
+  .dialogue-log ol:focus-visible { outline-offset: -2px; }
+}
 #voice-volume { width: 100%; min-height: 44px; margin: 0; accent-color: var(--gold); }
 .optional { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: .6rem .75rem; margin-top: .8rem; border: 1px dashed var(--line); }
 .optional p, .note { font-size: .84rem; color: var(--muted); }

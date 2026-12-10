@@ -13,7 +13,7 @@ export function renderDialogue(scene, index, cast, lines, choice, history) {
     </div>
     <div class="dialogue-actions">
       ${!complete ? choice("Next line", "dialogue-next", scene, "small primary") + choice("Skip dialogue", "dialogue-skip", scene, "small") : ""}
-      <details class="dialogue-log"><summary id="dialogue-log-${scene}">Dialogue log</summary><ol>
+      <details class="dialogue-log"><summary id="dialogue-log-${scene}">Dialogue log</summary><ol tabindex="0">
         ${[...history, ...lines.slice(0, index + 1)].map(item => `<li><b>${escape(cast[item.speaker].name)}:</b> ${escape(item.text)}</li>`).join("")}
       </ol></details>
     </div>
