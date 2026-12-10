@@ -157,6 +157,9 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     await action(page, "archive").click();
     await action(page, "restore").click();
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    await action(page, "campaign").first().click();
+    assert.match(await page.locator(".campaign-screen").textContent(), /IP security: 78\/100 · Reputation: 68\/100 · ORCHID leads: 1\/4/);
+    assert.equal(await action(page, "open-case", "02").textContent(), "Open completed case");
   });
 });
 
@@ -491,6 +494,25 @@ test("Settings cannot save zero-sized text, and a legacy invalid size recovers o
     await page.selectOption("#scale", "130");
     await page.reload();
     assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "130%");
+  });
+});
+
+test("Campaign lists all six cases and restores the selected case’s progress", async () => {
+  await play(async page => {
+    await action(page, "campaign").click();
+    const files = page.locator(".campaign-cases li");
+    assert.deepEqual(await files.locator("h3").allTextContents(), [
+      "The Woman in the Leather Jacket", "The Billion-Dollar Dinner", "The Professor’s Paradox",
+      "The Woman Who Knew Too Much", "The Summit of Secrets", "The Final Keynote",
+    ]);
+    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), 5);
+    assert.equal(await action(page, "open-case").count(), 1);
+    await action(page, "open-case", "02").click();
+    await action(page, "objective", "connections").click();
+    await action(page, "campaign").click();
+    await page.reload();
+    await action(page, "open-case", "02").click();
+    assert.equal(await action(page, "objective", "connections").getAttribute("aria-pressed"), "true");
   });
 });
 

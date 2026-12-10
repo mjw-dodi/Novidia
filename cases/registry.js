@@ -1,0 +1,10 @@
+export const cases = new Map([
+  ["01", { title: "The Woman in the Leather Jacket" }],
+  ["02", { title: "The Billion-Dollar Dinner", load: () => import("./case02.js") }],
+  ["03", { title: "The Professor’s Paradox" }],
+  ["04", { title: "The Woman Who Knew Too Much" }],
+  ["05", { title: "The Summit of Secrets" }],
+  ["06", { title: "The Final Keynote" }],
+]);
+
+export const firstPlayable = [...cases].find(([, entry]) => entry.load)[0];

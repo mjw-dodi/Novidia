@@ -97,6 +97,9 @@ small { color: var(--muted); }
 .spot-code { color: var(--gold); padding: .08em .35em; border: 1px solid #a88b64; font: 700 1em var(--mono); }
 .roster, .choice-grid, .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
 .choice-grid.two, .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.campaign-screen { border: 1px solid var(--line); background: var(--surface); }
+.campaign-cases { list-style: none; padding: 0; margin: 1rem 0; }
+.campaign-cases h3 { margin: .25rem 0 .5rem; }
 .choice-grid .button { align-content: start; }
 .roster > div, .dialogue { display: flex; align-items: center; gap: .55rem; padding: .65rem; border: 1px solid var(--line); background: var(--panel); }
 .roster b, .roster small { display: block; font-size: .79rem; }

@@ -1,4 +1,6 @@
-const CaseFile = (() => {
+import { beats, nextQuestions, createView, handleAction } from "./case02-view.js";
+
+export default (() => {
   const evidence = {
     A: { title: "Term sheet · Version A", kind: "Fact", time: "14:05", source: "Novidia deal archive", text: "$47 billion. NOV-A is the watermark, a unique ID stamped on this copy. The distribution manifest assigns it to Isabella Vale’s advisory portal." },
     B: { title: "Term sheet · Version B", kind: "Fact", time: "14:07", source: "Novidia deal archive", text: "$45 billion. NOV-B is the watermark, a different ID stamped on this copy. It was sent to Dr. Lena Park for a separate research asset assessment." },
@@ -64,12 +66,12 @@ const CaseFile = (() => {
   ];
   const sequence = ["briefing", "dinner", "office", "verify", "board", "verdict", "epilogue"];
 
-  function fresh() {
+  function fresh(campaign) {
     return {
       version: 1, stage: "briefing", unlocked: "briefing", objective: "", approach: "", evidence: [],
       links: [], optionals: [], hint: 0, followup: false, route: "", outcome: null,
       verdict: { suspect: "", method: "", motive: "", response: "", proof: [] },
-      campaign: { security: 70, reputation: 60, trust: { Isabella: 0, Anika: 0, Lena: 0, Maya: 0, Sofia: 0, Clara: 0, Tess: 0 }, orchid: [] },
+      campaign,
     };
   }
 
@@ -186,6 +188,7 @@ const CaseFile = (() => {
     return aftermath[response] + " The handler’s message says, “Our ORCHID client has authorized payment.”";
   }
 
-  return { evidence, connections, approaches, dinnerCover, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
+  return { version: 1, beats, nextQuestions, createView, handleAction, location: "SINGAPORE, SG", earlyStages: ["board"],
+    evidence, connections, approaches, dinnerCover, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
     fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, missingDisclosureLinks, resolve, consequence };
 })();
