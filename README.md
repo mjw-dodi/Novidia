@@ -1,6 +1,6 @@
 # Henson Juang: The Spy Who GPU’d Me
 
-An original corporate-noir browser game. Play Case 02, **The Billion-Dollar Dinner**: investigate the leak of an unpublished valuation during a private investor dinner in Singapore.
+An original corporate-noir browser game. Trace an unreleased chip codename at a San Francisco keynote in Case 01, **The Woman in the Leather Jacket**, or investigate an unpublished valuation at a private Singapore dinner in Case 02, **The Billion-Dollar Dinner**.
 
 ## Play
 
@@ -10,7 +10,7 @@ Serve the directory over HTTP so the browser can load the case modules:
 python3 -m http.server 8080
 ```
 
-Visit <http://localhost:8080>. No build, account, or internet connection is needed. **Case files** opens the six-case campaign; only Case 02 is playable for now. The Executive Phone holds the case journal, optional agenda, and hints. Use Tab/Shift+Tab to navigate, Enter or Space to activate controls, and Escape to close panels. Dialogue has a Next line button, Skip, and a log. Settings provide text scaling, high contrast, an unlimited optional agenda, a voice toggle, and voice volume. The browser saves a current run and a replay checkpoint per case.
+Visit <http://localhost:8080>. No build, account, or internet connection is needed. **Case files** opens the six-case campaign and lists which investigations are playable. The Executive Phone holds the case journal, optional agenda, and hints. Use Tab/Shift+Tab to navigate, Enter or Space to activate controls, and Escape to close panels. Dialogue has a Next line button, Skip, and a log. Settings provide text scaling, high contrast, an unlimited optional agenda, a voice toggle, and voice volume. The browser saves a current run and a replay checkpoint per case.
 
 Voice files aren’t included yet. Read the [case authoring guide](cases/README.md) for the dialogue manifest and how to add cases or clips.
 
