@@ -625,6 +625,81 @@ test("Reopening the active case keeps progress when browser storage is blocked",
   });
 });
 
+test("Switching cases keeps each investigation and replay checkpoint when storage is blocked", async () => {
+  await play(async page => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Storage blocked", "SecurityError"); } });
+    });
+    await page.reload();
+    await openVenice(page);
+    await action(page, "collect", "E").click();
+    await action(page, "advance", "archive").click();
+    await action(page, "collect", "A").click();
+    await page.getByRole("button", { name: "Novidia case files home" }).click();
+    await action(page, "replay").click();
+    await action(page, "start", "replay").click();
+    await action(page, "advance", "gala").click();
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
+    await action(page, "objective", "connections").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "campaign").click();
+    await action(page, "open-case", "04").click();
+    await page.getByRole("heading", { name: "Charity gala", exact: true }).waitFor();
+    assert.equal(await action(page, "collect", "E").isEnabled(), true);
+    await page.getByRole("button", { name: "Novidia case files home" }).click();
+    await action(page, "archive").click();
+    await action(page, "restore").click();
+    assert.equal(await page.locator("h1").textContent(), "Auction archive");
+    assert.equal(await action(page, "collect", "A").isDisabled(), true);
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
+    await page.getByRole("heading", { name: "The dinner", exact: true }).waitFor();
+  });
+});
+
+test("A stale tab save preserves another tab’s campaign credit and ORCHID lead", async () => {
+  await play(async page => {
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
+    await action(page, "objective", "integrity").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "approach", "direct").click();
+    const [secondTab] = await Promise.all([
+      page.waitForEvent("popup"),
+      page.evaluate(() => { window.open("about:blank"); }),
+    ]);
+    secondTab.setDefaultTimeout(5000);
+    try {
+      await secondTab.goto(url);
+      await openVenice(secondTab);
+      await action(secondTab, "advance", "archive").click();
+      for (const id of ["A", "B"]) await action(secondTab, "collect", id).click();
+      await action(secondTab, "advance", "verify").click();
+      await action(secondTab, "verify-broker", "anika").click();
+      await toVerdict(secondTab);
+      await finish(secondTab, { suspect: "sofia", method: "transfer", motive: "payment", evidence: ["A", "B", "D"], response: "contain" });
+      assert.equal(await secondTab.locator("h1").textContent(), "Leak contained");
+
+      await action(page, "collect", "E").click();
+      await page.reload();
+      await action(page, "campaign").click();
+      assert.match(await page.locator(".campaign-screen").textContent(), /IP security: 78\/100 · Reputation: 60\/100 · ORCHID leads: 1\/4/);
+      assert.equal(await action(page, "open-case", "04").textContent(), "Open completed case");
+      await action(page, "open-case", "02").click();
+      await action(page, "advance", "office").click();
+      await action(page, "advance", "verify").click();
+      await toVerdict(page);
+      await finish(page, { suspect: "defer" });
+      const completed = await page.evaluate(() => JSON.parse(localStorage.getItem("novidia-campaign-v1")).completed);
+      assert.deepEqual(Object.keys(completed).sort(), ["02", "04"]);
+      assert.match(completed["04"].orchid[0], /V-04 payment ledger/);
+    } finally {
+      await secondTab.close();
+    }
+  });
+});
+
 test("A legacy Case 02 save resumes its active beat", async () => {
   await play(async page => {
     await action(page, "start").waitFor();
@@ -641,8 +716,39 @@ test("A legacy Case 02 save resumes its active beat", async () => {
   });
 });
 
+test("Voice does not request unshipped clips in any playable case", async () => {
+  await play(async page => {
+    await page.addInitScript(() => {
+      const BrowserAudio = window.Audio;
+      window.voiceRequests = [];
+      window.Audio = function(path) {
+        window.voiceRequests.push(path);
+        return new BrowserAudio(path);
+      };
+    });
+    await page.reload();
+    await action(page, "settings").click();
+    await page.check("#voice");
+    await action(page, "close").click();
+    await action(page, "campaign").click();
+    const playableIds = await action(page, "open-case").evaluateAll(buttons => buttons.map(button => button.dataset.value));
+    assert.ok(playableIds.includes("02") && playableIds.includes("04"));
+    for (const id of playableIds) {
+      await action(page, "open-case", id).click();
+      await page.locator(".dialogue-stage").waitFor();
+      if (await action(page, "dialogue-next").count()) await action(page, "dialogue-next").click();
+      await action(page, "campaign").click();
+    }
+    assert.deepEqual(await page.evaluate(() => window.voiceRequests), []);
+  });
+});
+
 test("Dialogue advances by click, Enter, or Space and keeps a readable log if audio is missing", async () => {
   await play(async page => {
+    await page.route("**/audio/clips.js", route => route.fulfill({
+      contentType: "text/javascript",
+      body: 'export default ["audio/case02/briefing-warning.mp3", "audio/case02/briefing-job.mp3"];',
+    }));
     await page.addInitScript(() => {
       window.voices = [];
       window.Audio = class {

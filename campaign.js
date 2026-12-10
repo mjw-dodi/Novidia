@@ -27,9 +27,15 @@ export function loadCampaign() {
   };
 }
 
+export function mergeCompletions(completed) {
+  return { ...completed, ...read(campaignKey).completed };
+}
+
 export function persist(campaign, id, state, archive) {
   localStorage.setItem(caseKey(id), JSON.stringify({ state, archive }));
-  localStorage.setItem(campaignKey, JSON.stringify(campaign));
+  const completed = mergeCompletions(campaign.completed);
+  localStorage.setItem(campaignKey, JSON.stringify({ ...campaign, completed }));
+  return completed;
 }
 
 export function campaignForRun(completed, caseId) {

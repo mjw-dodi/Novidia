@@ -1,5 +1,5 @@
 import { cases, firstPlayable } from "./cases/registry.js";
-import { loadCampaign, loadCase, persist, campaignForRun, recordCompletion } from "./campaign.js";
+import { loadCampaign, loadCase, mergeCompletions, persist, campaignForRun, recordCompletion } from "./campaign.js";
 import { createVoicePlayer, renderDialogue } from "./dialogue.js";
 
 (async () => {
@@ -7,6 +7,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
   const scales = { 100: "100%", 115: "115%", 130: "130%", 150: "150%" };
   const validScale = value => Object.hasOwn(scales, value) ? Number(value) : defaults.scale;
   const saved = loadCampaign();
+  const unsavedCases = new Map();
   const newRunId = () => Math.random().toString(36).slice(2);
   let caseId, C, state, archive;
   let settings = { ...defaults, ...saved.settings };
@@ -32,7 +33,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
     if (!entry?.load) return false;
     C = (await entry.load()).default;
     caseId = id;
-    const savedCase = loadCase(id);
+    const savedCase = unsavedCases.get(id) || loadCase(id);
     state = savedCase.state?.version === C.version ? savedCase.state : null;
     archive = savedCase.archive?.version === C.version ? savedCase.archive : null;
     if (state && !state.runId) state.runId = newRunId();
@@ -61,9 +62,13 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
 
   function save() {
     try {
-      persist({ settings, activeCase: caseId, screen, completed: saved.completed }, caseId, state, archive);
+      saved.completed = persist({ settings, activeCase: caseId, screen, completed: saved.completed }, caseId, state, archive);
+      unsavedCases.delete(caseId);
       saveAvailable = true;
-    } catch { saveAvailable = false; }
+    } catch {
+      unsavedCases.set(caseId, { state, archive });
+      saveAvailable = false;
+    }
   }
   function applySettings() {
     document.documentElement.style.fontSize = `${settings.scale}%`;
@@ -81,6 +86,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
       ${used ? '<span class="badge">COMPLETE</span>' : choice(C.optional[id].title, "optional", id, "small", exhausted)}</div>`;
   }
   function campaignScreen() {
+    saved.completed = mergeCompletions(saved.completed);
     const progress = campaignForRun(saved.completed);
     return `<main id="main" class="title-shell"><section class="section campaign-screen">${label("NOVIDIA CASE FILES / SEASON 01")}
       ${heading("Campaign", "Choose a case file. Your first completed run in each case contributes to the campaign; replays are saved separately.")}
@@ -249,6 +255,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
   modal.addEventListener("close", () => { confirmVerdict = false; });
 
   function startRun() {
+    saved.completed = mergeCompletions(saved.completed);
     const base = campaignForRun(saved.completed, caseId);
     state = C.fresh(structuredClone(base));
     state.campaignStart = base;

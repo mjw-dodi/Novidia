@@ -1,3 +1,7 @@
+import shippedClips from "./audio/clips.js";
+
+const availableClips = new Set(shippedClips);
+
 const escape = text => text.replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[char]);
@@ -29,7 +33,7 @@ export function createVoicePlayer() {
   }
   function play(path, settings) {
     stop();
-    if (!path || !settings.voice || !settings.volume) return;
+    if (!settings.voice || !settings.volume || !availableClips.has(path)) return;
     try {
       clip = new Audio(path);
       clip.volume = settings.volume / 100;
