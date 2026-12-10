@@ -27,6 +27,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
   const atHome = () => screen !== "case";
 
   async function activate(id) {
+    if (id === caseId && C) return true;
     const entry = cases.get(id);
     if (!entry?.load) return false;
     C = (await entry.load()).default;

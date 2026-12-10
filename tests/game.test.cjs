@@ -520,6 +520,22 @@ test("Campaign lists all six cases and restores the selected case’s progress",
   });
 });
 
+test("Reopening the active case keeps progress when browser storage is blocked", async () => {
+  await play(async page => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Storage blocked", "SecurityError"); } });
+    });
+    await page.reload();
+    await action(page, "start").click();
+    await action(page, "objective", "connections").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
+    assert.equal(await page.locator("h1").textContent(), "The dinner");
+    assert.match(await page.locator(".rail-agenda").textContent(), /Save unavailable/);
+  });
+});
+
 test("A legacy Case 02 save resumes its active beat", async () => {
   await play(async page => {
     await page.evaluate(async () => {
