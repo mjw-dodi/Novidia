@@ -705,6 +705,7 @@ test("Case 05 stages the summit dialogue and carries a verified Strategy lead fo
     await action(page, "dialogue-next", "corridor-private").click();
     await page.reload();
     assert.match(await page.locator(".dialogue-line blockquote").textContent(), /I’m an intelligence liaison/);
+    assert.match(await page.locator(".notice").textContent(), /Clara has explained her access\. Check the official distribution manifest/);
     await page.getByText("Dialogue log", { exact: true }).click();
     assert.match(await page.locator(".dialogue-log ol").textContent(), /Which one sent you.*I’m an intelligence liaison/s);
     await action(page, "optional", "privacy").click();

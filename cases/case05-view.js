@@ -10,7 +10,9 @@ const beats = {
 
 const nextQuestions = {
   briefing: "Choose a personal objective before approaching Clara.",
-  corridor: "Ask Clara how she knew what was in the memo.",
+  corridor: state => state.interview
+    ? "Clara has explained her access. Check the official distribution manifest in the records room."
+    : "Ask Clara how she knew what was in the memo.",
   records: "Compare the broker’s copy with the copies the summit issued.",
   verify: "Find independent records of Clara’s authority and the transfer.",
   board: "Compare the fingerprints and the transfer record. Does either implicate Clara?",

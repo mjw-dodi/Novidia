@@ -173,7 +173,8 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
   function recapNotice() {
     if (!state || state.outcome) return "";
     const sources = Object.values(allEvidence()).join("; ");
-    return `<h2 class="recap-title">Back on the case</h2><p>${sources ? `Collected: ${sources}.` : "No sources collected yet."}</p><p><b>Next question:</b> ${C.nextQuestions[state.stage]}</p>`;
+    const question = C.nextQuestions[state.stage];
+    return `<h2 class="recap-title">Back on the case</h2><p>${sources ? `Collected: ${sources}.` : "No sources collected yet."}</p><p><b>Next question:</b> ${typeof question === "function" ? question(state) : question}</p>`;
   }
   function showHome(view = "title", record = true) {
     voicePlayer.stop();
