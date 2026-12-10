@@ -90,6 +90,9 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
       ${choice("Return to title", "title")}</section></main>`;
   }
   function title() {
+    const [stripLocation, stripCopy] = C.titleStrip || (caseId === "02"
+      ? ["SINGAPORE / 20:00 SGT", "An unpublished valuation. A private dinner. Public stakes."]
+      : [C.location, cases.get(caseId).title]);
     return `<main id="main" class="title-shell"><div class="title-hero">
       <div class="title-content">${label("NOVIdIA CASE FILES".toUpperCase() + " / SEASON 01")}
         <h1 tabindex="-1">Henson<br>Juang<span>.</span></h1>
@@ -100,7 +103,7 @@ import { createVoicePlayer, renderDialogue } from "./dialogue.js";
         ${state ? `<p class="saved-title">${state.evidence.length} sources collected · Last stop: ${C.beats[state.stage][0]} ${archive ? '· <button class="text-button" data-action="archive">Restore earlier run</button>' : ""}</p>` : ""}
       </div>
       <div class="title-stamp"><b>${caseId}</b><span>PLAYABLE CASE<br>${cases.get(caseId).title.toUpperCase()}</span></div>
-    </div><div class="title-strip">${label("SINGAPORE / 20:00 SGT")}<span>An unpublished valuation. A private dinner. Public stakes.</span><span class="build-mark">INVESTIGATION SIMULATION / 01</span></div></main>`;
+    </div><div class="title-strip">${label(stripLocation)}<span>${stripCopy}</span><span class="build-mark">INVESTIGATION SIMULATION / 01</span></div></main>`;
   }
   const allEvidence = () => Object.fromEntries([...state.evidence].sort().map(id => [id, `${id} · ${C.evidence[id].title}`]));
   function caseView() {

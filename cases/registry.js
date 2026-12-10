@@ -3,7 +3,7 @@ export const cases = new Map([
   ["02", { title: "The Billion-Dollar Dinner", load: () => import("./case02.js") }],
   ["03", { title: "The Professor’s Paradox" }],
   ["04", { title: "The Woman Who Knew Too Much" }],
-  ["05", { title: "The Summit of Secrets" }],
+  ["05", { title: "The Summit of Secrets", load: () => import("./case05.js") }],
   ["06", { title: "The Final Keynote" }],
 ]);
 
