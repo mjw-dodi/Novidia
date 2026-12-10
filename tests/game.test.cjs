@@ -144,7 +144,7 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     await finish(page, { suspect: "isabella", evidence: ["A", "C", "D"], confidence: "likely" });
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
     assert.match(await page.locator(".recap").textContent(), /ConfidenceLikely/);
-    assert.match(await page.locator(".dialogue").textContent(), /ISABELLA VALE.*I sold them your ceiling.*The handler paid me/s);
+    assert.match(await page.locator(".dialogue-stage").textContent(), /Isabella Vale.*I sold them your ceiling.*The handler paid me/s);
     assert.match(await page.locator(".metrics").textContent(), /78.*68.*1.*4 authenticated/s);
     assert.match(await page.locator(".teaser").textContent(), /Cases 1, 3–6 coming soon/);
     await page.goBack();
@@ -157,6 +157,9 @@ test("Anika route proves the leak, saves progress and carries the ORCHID lead fo
     await action(page, "archive").click();
     await action(page, "restore").click();
     assert.equal(await page.locator("h1").textContent(), "Disclosure confirmed");
+    await action(page, "campaign").first().click();
+    assert.match(await page.locator(".campaign-screen").textContent(), /IP security: 78\/100 · Reputation: 68\/100 · ORCHID leads: 1\/4/);
+    assert.equal(await action(page, "open-case", "02").textContent(), "Open completed case");
   });
 });
 
@@ -183,7 +186,7 @@ test("The board doesn’t confirm the rival delivery without its authenticated r
     }
     assert.match(await page.locator(".links").textContent(), /Access established.*Competing theory weakened.*Account tested/s);
     await action(page, "board-followup").click();
-    assert.match(await page.locator("#board-followup").textContent(), /Why did you say billion/);
+    assert.match(await page.locator(".dialogue-stage").textContent(), /Why did you say billion/);
     assert.match(await page.locator("#main").textContent(), /still missing a source for at least one link/);
     assert.doesNotMatch(await page.locator("#main").textContent(), /deliver(?:y|ed)|rival received|rival’s intake desk/i);
 
@@ -243,7 +246,8 @@ test("A substantiated public finding explains how counsel authenticates the ORCH
 test("A public accusation of Lena continues the story with security, reputation and trust costs", async () => {
   await play(async page => {
     await shareDinner(page, "skeptical");
-    assert.match(await page.locator(".transcript").textContent(), /I guessed from the wine list/);
+    await action(page, "dialogue-next", "dinner-skeptical").click();
+    assert.match(await page.locator(".dialogue-stage").textContent(), /I guessed from the wine list/);
     await action(page, "phone").click();
     await action(page, "tab", "journal").click();
     assert.match(await page.locator("dialog").textContent(), /Isabella says the number was a guess based on the dessert wine/);
@@ -289,17 +293,20 @@ test("Responses fit the selected conclusion and switching clears an incompatible
 test("Interview corroborates access and transfer; a finding without Version A is still unproven", async () => {
   await play(async page => {
     await shareDinner(page, "direct");
-    assert.doesNotMatch(await page.locator(".transcript").textContent(), /compliance contact/i);
+    assert.doesNotMatch(await page.locator(".dialogue").textContent(), /compliance contact/i);
     await action(page, "followup").click();
-    assert.match(await page.locator(".transcript").textContent(), /compliance contact/i);
+    await action(page, "dialogue-next", "followup").click();
+    assert.match(await page.locator(".dialogue-stage").textContent(), /compliance contact/i);
     await action(page, "ask-anika").click();
-    assert.match(await page.locator(".callout").textContent(), /Anika Rao.*identifying stamp/s);
+    assert.match(await page.locator(".dialogue-stage").textContent(), /Anika Rao.*identifying stamp/s);
     await inspect(page, []);
     await action(page, "advance", "verify").click();
     await action(page, "verify", "interview").click();
     assert.match(await page.locator(".notice").textContent(), /Authenticated rival receipt/);
     assert.match(await page.locator(".notice").textContent(), /Version A.*unique ID stamped on this copy/s);
-    assert.match(await page.locator(".callout").textContent(), /Panel organizer:.*Compliance officer:.*intake log/s);
+    await action(page, "dialogue-skip", "verify-interview").click();
+    await page.locator(".dialogue-log summary").click();
+    assert.match(await page.locator(".dialogue-log ol").textContent(), /Panel organizer:.*Compliance officer:.*intake log/s);
     await action(page, "advance", "board").click();
     await page.selectOption("#pair-first", "C");
     await page.selectOption("#pair-second", "D");
@@ -492,6 +499,147 @@ test("Settings cannot save zero-sized text, and a legacy invalid size recovers o
     await page.reload();
     assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "130%");
   });
+});
+
+test("Campaign lists all six cases and restores the selected case’s progress", async () => {
+  await play(async page => {
+    await action(page, "campaign").click();
+    const files = page.locator(".campaign-cases li");
+    assert.deepEqual(await files.locator("h3").allTextContents(), [
+      "The Woman in the Leather Jacket", "The Billion-Dollar Dinner", "The Professor’s Paradox",
+      "The Woman Who Knew Too Much", "The Summit of Secrets", "The Final Keynote",
+    ]);
+    assert.equal(await files.filter({ hasText: "Locked · Coming soon" }).count(), 5);
+    assert.equal(await action(page, "open-case").count(), 1);
+    await action(page, "open-case", "02").click();
+    await action(page, "objective", "connections").click();
+    await action(page, "campaign").click();
+    await page.reload();
+    await action(page, "open-case", "02").click();
+    assert.equal(await action(page, "objective", "connections").getAttribute("aria-pressed"), "true");
+  });
+});
+
+test("Reopening the active case keeps progress when browser storage is blocked", async () => {
+  await play(async page => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("Storage blocked", "SecurityError"); } });
+    });
+    await page.reload();
+    await action(page, "start").click();
+    await action(page, "objective", "connections").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "campaign").click();
+    await action(page, "open-case", "02").click();
+    assert.equal(await page.locator("h1").textContent(), "The dinner");
+    assert.match(await page.locator(".rail-agenda").textContent(), /Save unavailable/);
+  });
+});
+
+test("A legacy Case 02 save resumes its active beat", async () => {
+  await play(async page => {
+    await action(page, "start").waitFor();
+    await page.evaluate(async () => {
+      const { default: episode } = await import(new URL("cases/case02.js", location.href));
+      const state = episode.fresh({ security: 70, reputation: 60, trust: {}, orchid: [] });
+      Object.assign(state, { stage: "office", unlocked: "office", evidence: ["A"] });
+      localStorage.setItem("novidia-case-02-v1", JSON.stringify({ state, settings: { scale: 130 }, atTitle: false }));
+    });
+    await page.reload();
+    await page.getByRole("heading", { name: "Hotel office", exact: true }).waitFor();
+    assert.match(await action(page, "collect", "A").textContent(), /✓/);
+    assert.equal(await page.locator("html").evaluate(el => el.style.fontSize), "130%");
+  });
+});
+
+test("Dialogue advances by click, Enter, or Space and keeps a readable log if audio is missing", async () => {
+  await play(async page => {
+    await page.addInitScript(() => {
+      window.voices = [];
+      window.Audio = class {
+        constructor(path) { this.path = path; }
+        pause() {}
+        play() {
+          window.voices.push({ path: this.path, volume: this.volume });
+          return Promise.reject(new DOMException("Missing clip", "NotSupportedError"));
+        }
+      };
+    });
+    await page.reload();
+    await action(page, "settings").click();
+    await page.locator("#voice-volume").evaluate(el => {
+      el.value = "35";
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await action(page, "close").click();
+    await action(page, "start").click();
+    assert.match(await page.locator(".dialogue-stage").textContent(), /Anika Rao.*confidential purchase estimate/s);
+    assert.match(await page.locator(".character-art use").getAttribute("href"), /#anika$/);
+    await action(page, "dialogue-next", "briefing").press("Enter");
+    assert.match(await page.locator("#announce").textContent(), /^Henson Juang:/);
+    assert.deepEqual(await page.evaluate(() => voices.slice(0, 2)), [
+      { path: "audio/case02/briefing-warning.mp3", volume: 0.35 },
+      { path: "audio/case02/briefing-job.mp3", volume: 0.35 },
+    ]);
+    await page.reload();
+    await page.locator(".dialogue-log summary").click();
+    assert.equal(await page.locator(".dialogue-log li").count(), 2);
+    await action(page, "settings").click();
+    assert.equal(await page.inputValue("#voice-volume"), "35");
+    await page.uncheck("#voice");
+    await action(page, "close").click();
+    await action(page, "objective", "integrity").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "approach", "direct").click();
+    await action(page, "dialogue-next", "dinner-direct").press("Space");
+    assert.match(await page.locator(".dialogue-stage").textContent(), /I guessed from the wine list/);
+    await action(page, "dialogue-next", "dinner-direct").click();
+    assert.match(await page.locator(".dialogue-stage").textContent(), /ask Anika/);
+    await action(page, "followup").click();
+    await action(page, "dialogue-skip", "followup").click();
+    assert.match(await page.locator("#announce").textContent(), /Dialogue skipped/);
+    await page.locator(".dialogue-log summary").click();
+    assert.match(await page.locator(".dialogue-log li").nth(-2).textContent(), /Who can check what happened/);
+    assert.match(await page.locator(".dialogue-log li").last().textContent(), /Ask the panel organizer/);
+    assert.deepEqual(await page.evaluate(() => voices), []);
+  });
+});
+
+test("The dinner log keeps all chosen conversations in order after reloading", async () => {
+  await play(async page => {
+    await shareDinner(page, "direct");
+    await action(page, "ask-anika").click();
+    await action(page, "followup").click();
+    await action(page, "dialogue-next", "followup").click();
+    await page.reload();
+    await action(page, "dismiss").click();
+    await page.locator(".dialogue-log summary").click();
+    const log = await page.locator(".dialogue-log ol").textContent();
+    assert.match(log, /Forty-seven billion seems a little ambitious.*I guessed from the wine list.*Isabella opened the copy marked NOV-A.*Ask the panel organizer/s);
+    assert.doesNotMatch(log, /the bottle ought to come with a board seat/);
+  });
+});
+
+test("The open dialogue log scrolls without pushing the speaker off a short landscape screen", async () => {
+  await play(async page => {
+    await action(page, "settings").click();
+    await page.selectOption("#scale", "150");
+    await action(page, "close").click();
+    await action(page, "start").click();
+    await action(page, "objective", "integrity").click();
+    await action(page, "advance", "dinner").click();
+    await action(page, "approach", "direct").click();
+    await action(page, "dialogue-next", "dinner-direct").click();
+    await page.locator(".dialogue-log summary").click();
+    assert.ok(await page.locator(".dialogue").evaluate(el => el.getBoundingClientRect().height <= innerHeight));
+    const log = page.locator(".dialogue-log ol");
+    assert.ok(await log.evaluate(el => el.scrollHeight > el.clientHeight));
+    await log.press("End");
+    await page.waitForFunction(() => {
+      const log = document.querySelector(".dialogue-log ol");
+      return log.scrollHeight - log.clientHeight - log.scrollTop <= 1;
+    });
+  }, { width: 844, height: 390 });
 });
 
 test("Picking up a clue reads it in place without scrolling away", async () => {

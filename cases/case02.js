@@ -1,9 +1,12 @@
-const CaseFile = (() => {
+import { beats, nextQuestions, createView, handleAction } from "./case02-view.js";
+import { cast, scenes } from "./case02-dialogue.js";
+
+export default (() => {
   const evidence = {
-    A: { title: "Term sheet · Version A", kind: "Fact", time: "14:05", source: "Novidia deal archive", text: "$47 billion. NOV-A is the watermark, a unique ID stamped on this copy. The distribution manifest assigns it to Isabella Vale’s advisory portal." },
-    B: { title: "Term sheet · Version B", kind: "Fact", time: "14:07", source: "Novidia deal archive", text: "$45 billion. NOV-B is the watermark, a different ID stamped on this copy. It was sent to Dr. Lena Park for a separate research asset assessment." },
-    C: { title: "Signed portal receipt", kind: "Fact", time: "15:42", source: "Authorized security review", text: "An identity-verified session belonging to Isabella Vale opened NOV-A before the rival revised its bid. Authorized access is not itself a leak." },
-    D: { title: "Authenticated rival receipt", kind: "Fact", time: "16:11", source: "Rival bidder’s compliance office", text: "A signed delivery record names Isabella Vale as sender, the rival’s deal desk as recipient, and NOV-A as the attachment. Compliance verified the signature against its independent intake record." },
+    A: { title: "Term sheet · Version A", kind: "Fact", time: "14:05", source: "Novidia deal archive", text: "This copy puts the deal at $47 billion. NOV-A is a unique ID stamped on this copy. Novidia’s records show it was assigned to Isabella Vale’s online account." },
+    B: { title: "Term sheet · Version B", kind: "Fact", time: "14:07", source: "Novidia deal archive", text: "This copy puts the deal at $45 billion. It’s stamped NOV-B. Novidia sent it to Dr. Lena Park for her own assessment." },
+    C: { title: "Signed portal receipt", kind: "Fact", time: "15:42", source: "Novidia security records", text: "The signed access log shows Isabella Vale opened NOV-A from her verified account. It doesn’t show whether she sent the file." },
+    D: { title: "Authenticated rival receipt", kind: "Fact", time: "16:11", source: "Rival bidder’s compliance office", text: "The rival’s copy of the delivery record names Isabella as the sender, the rival’s deal team as the recipient, and NOV-A as the attachment. The rival’s compliance officer checked the signature against their own log." },
     E: { title: "Dinner menu", kind: "Fact", time: "20:00", source: "Printed menu at the dinner", text: "Late-harvest dessert wine: S$47 per glass. The number appears on the menu but says nothing about who had a valuation." },
     F: { title: "Authenticated calendar entry", kind: "Fact", time: "16:11", source: "Verified venue calendar and moderator’s check-in", text: "The moderator confirmed Lena was on stage for a Q&A at the panel venue at 16:11, away from the hotel. Her location alone cannot rule out remote contact." },
     G: { title: "Isabella’s account", kind: "Claim", time: "20:05", source: "Dinner conversation · Isabella Vale", text: "Isabella says the number was a guess based on the dessert wine. She does not explain why she singled out the board’s unpublished figure." },
@@ -21,14 +24,13 @@ const CaseFile = (() => {
   };
 
   const approaches = {
-    friendly: { label: "Friendly", line: "“Forty-seven? I was hoping you’d tell me that was the wine.”", answer: "“At these prices, the bottle ought to come with a board seat.” She lowers her voice. “If you can keep my name out of it, I can point you to someone who’ll answer on the record.”" },
-    direct: { label: "Direct", line: "“That figure hasn’t gone to my board. Where did you hear it?”", answer: "She sets down her fork. “Ask your security chief what your team sent out this afternoon.”" },
-    skeptical: { label: "Skeptical", line: "“An oddly precise guess. Let’s see whether the records agree.”", answer: "“Then check the records. If you want a witness, ask me without an audience.”" },
+    friendly: { label: "Friendly", preview: "Make it easy for Isabella to explain." },
+    direct: { label: "Direct", preview: "Ask where she heard the number." },
+    skeptical: { label: "Skeptical", preview: "Tell her you’ll check the records." },
   };
-  const dinnerCover = "“I guessed from the wine list. Forty-seven a glass.”";
 
-  const suspects = { isabella: "Isabella Vale", lena: "Dr. Lena Park", coincidence: "Coincidence / no operative", defer: "Defer · insufficient proof" };
-  const methods = { disclosure: "Forwarded the advisory copy", panel: "Shared her research draft", guess: "Guessed from the menu", unknown: "Not established" };
+  const suspects = { isabella: "Isabella Vale", lena: "Dr. Lena Park", coincidence: "No leak · the number was a coincidence", defer: "Wait for more proof" };
+  const methods = { disclosure: "Sent her copy of the deal draft", panel: "Shared her research draft", guess: "Guessed from the menu", unknown: "I don’t know" };
   const motives = { leverage: "Give the rival bidding leverage", research: "Protect independent research", innocent: "No hostile motive", unknown: "Not established" };
   const responses = {
     confront: { label: "Confront discreetly", detail: "Meet in private; revoke deal-room access with Anika present." },
@@ -46,13 +48,13 @@ const CaseFile = (() => {
 
   const optional = {
     toast: { title: "Stay for a quiet toast", text: "Isabella admits she’s tired of translating what founders want into what markets will let them have. She thanks you for keeping the conversation off the record." },
-    timeline: { title: "Request an expanded bid timeline", text: "Counsel confirms that the rival revised its bid at 16:26. The memo does not say what prompted the revision." },
+    timeline: { title: "Request an expanded bid timeline", text: "Counsel confirms that the rival revised its bid at 16:26. The memo does not say what prompted the revision.", announcement: "Source collected: bid revision memo" },
     checkin: { title: "Check in with Lena", text: "You promise not to turn a conference appearance into a public accusation. Lena offers to keep the line open." },
   };
 
   const outcomes = {
-    confirmed: { title: "Disclosure confirmed", tag: "CASE CLOSED", text: "NOV-A was Isabella’s copy. Her verified portal session shows she opened it; the independent compliance record shows she delivered it to the rival." },
-    unproven: { title: "Suspicion unproven", tag: "REVIEW PENDING", text: "Anika restricts deal-room access pending review. An independent audit later traces NOV-A to Isabella, after the rival has already acted on it." },
+    confirmed: { title: "Disclosure confirmed", tag: "CASE CLOSED", text: "NOV-A was Isabella’s $47 billion draft. Novidia’s access log shows she opened it. The rival’s delivery record shows she sent it." },
+    unproven: { title: "Suspicion unproven", tag: "REVIEW PENDING", text: "Anika limits who can open deal files while she investigates. A later audit traces the NOV-A draft to Isabella, but the rival has already acted on it." },
     incorrect: { title: "The wrong conclusion", tag: "CONTAINMENT DELAYED", text: "The rival keeps its advantage while Novidia pursues the wrong explanation. Anika’s team contains the immediate exposure at extra cost. A later audit shows Isabella opened NOV-A and sent it herself; neither Lena’s panel nor the wine menu explains the transmission." },
     deferred: { title: "Verdict deferred", tag: "CASE UNRESOLVED", text: "You decline to make a finding. Anika preserves the file, but several witnesses stop returning calls." },
   };
@@ -64,12 +66,12 @@ const CaseFile = (() => {
   ];
   const sequence = ["briefing", "dinner", "office", "verify", "board", "verdict", "epilogue"];
 
-  function fresh() {
+  function fresh(campaign) {
     return {
       version: 1, stage: "briefing", unlocked: "briefing", objective: "", approach: "", evidence: [],
       links: [], optionals: [], hint: 0, followup: false, route: "", outcome: null,
       verdict: { suspect: "", method: "", motive: "", response: "", proof: [] },
-      campaign: { security: 70, reputation: 60, trust: { Isabella: 0, Anika: 0, Lena: 0, Maya: 0, Sofia: 0, Clara: 0, Tess: 0 }, orchid: [] },
+      campaign,
     };
   }
 
@@ -186,6 +188,8 @@ const CaseFile = (() => {
     return aftermath[response] + " The handler’s message says, “Our ORCHID client has authorized payment.”";
   }
 
-  return { evidence, connections, approaches, dinnerCover, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
+  return { version: 1, beats, nextQuestions, createView, handleAction, cast, scenes, location: "SINGAPORE, SG", earlyStages: ["board"],
+    deferPreview: "No finding will be issued. Anika will restrict access pending review.",
+    evidence, connections, approaches, suspects, methods, motives, responses, allowedResponses, optional, outcomes, hints, sequence,
     fresh, collect, approach, optionalAction, verify, pair, canRenderVerdict, finalResponse, disclosureTheory, missingDisclosureLinks, resolve, consequence };
 })();
